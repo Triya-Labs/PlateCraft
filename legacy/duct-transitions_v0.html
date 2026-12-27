@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Duct Transition Developer — Rect↔Rect · Round↔Rect</title>
+<style>
+:root{
+  --bg:#101418; --panel:#1a2026; --panel2:#151a1f; --line:#2a333c;
+  --ink:#d6dde3; --dim:#8fa0ad; --cyan:#53c7d8; --amber:#e2a33b;
+  --paper:#0b0e11; --ok:#6fbf73; --warn:#e2704b;
+  --mono:ui-monospace,'Cascadia Mono','JetBrains Mono',Consolas,Menlo,monospace;
+  --sans:system-ui,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.45}
+header{padding:14px 20px 10px;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:baseline;gap:10px}
+.eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.22em;color:var(--dim);text-transform:uppercase;width:100%}
+h1{font-size:19px;font-weight:650;letter-spacing:.01em}
+h1 .tag{color:var(--cyan);font-weight:400}
+.tabs{display:flex;gap:0;border-bottom:1px solid var(--line);padding:0 20px}
+.tab{padding:10px 16px;cursor:pointer;color:var(--dim);border-bottom:2px solid transparent;font-weight:600;font-size:13px;letter-spacing:.03em}
+.tab.active{color:var(--cyan);border-bottom-color:var(--cyan)}
+main{display:grid;grid-template-columns:300px 1fr;gap:0;min-height:calc(100vh - 110px)}
+.inputs{border-right:1px solid var(--line);padding:16px;background:var(--panel2)}
+.outputs{padding:16px 20px;overflow-x:hidden}
+fieldset{border:1px solid var(--line);border-radius:6px;padding:10px 12px 12px;margin-bottom:12px}
+legend{font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--dim);text-transform:uppercase;padding:0 6px}
+.row{display:flex;gap:8px;margin-bottom:8px}
+.fld{flex:1;min-width:0}
+label{display:block;font-size:11px;color:var(--dim);margin-bottom:3px;font-family:var(--mono)}
+input,select{width:100%;background:var(--bg);border:1px solid var(--line);border-radius:4px;color:var(--ink);
+  font-family:var(--mono);font-size:13px;padding:6px 8px;outline:none}
+input:focus,select:focus{border-color:var(--cyan)}
+.hint{font-size:11px;color:var(--dim);margin-top:2px}
+.summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+.card .k{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--dim);text-transform:uppercase}
+.card .v{font-family:var(--mono);font-size:19px;color:var(--cyan);margin-top:2px}
+.card .v small{font-size:11px;color:var(--dim)}
+.card.amber .v{color:var(--amber)}
+.svgwrap{background:var(--paper);border:1px solid var(--line);border-radius:6px;padding:8px;margin-bottom:6px}
+svg{width:100%;height:auto;display:block}
+.svgbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:8px;flex-wrap:wrap}
+.svgbar .cap{font-family:var(--mono);font-size:11px;color:var(--dim)}
+button{background:var(--panel);border:1px solid var(--line);color:var(--cyan);font-family:var(--mono);
+  font-size:11px;padding:5px 12px;border-radius:4px;cursor:pointer;letter-spacing:.05em}
+button:hover{border-color:var(--cyan)}
+h2{font-size:13px;font-weight:650;letter-spacing:.06em;text-transform:uppercase;color:var(--ink);
+   margin:18px 0 8px;font-family:var(--mono)}
+table{border-collapse:collapse;width:100%;font-family:var(--mono);font-size:12px;margin-bottom:14px}
+th,td{border:1px solid var(--line);padding:4px 8px;text-align:right;white-space:nowrap}
+th{color:var(--dim);font-weight:500;background:var(--panel);text-align:right;font-size:11px}
+td:first-child,th:first-child{text-align:left}
+.tablewrap{overflow-x:auto;max-width:100%}
+.warn{color:var(--warn);font-family:var(--mono);font-size:12px;margin:8px 0}
+details{border:1px solid var(--line);border-radius:6px;margin:16px 0;background:var(--panel2)}
+details summary{padding:9px 12px;cursor:pointer;font-family:var(--mono);font-size:11px;letter-spacing:.14em;color:var(--dim);text-transform:uppercase}
+details .body{padding:0 14px 12px;color:var(--dim);font-size:13px}
+details .body p{margin:8px 0}
+details .body code{color:var(--amber);font-family:var(--mono);font-size:12px}
+@media(max-width:860px){
+  main{grid-template-columns:1fr}
+  .inputs{border-right:none;border-bottom:1px solid var(--line)}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">Open Engineering Tools · Sheet Metal · Offline</div>
+  <h1>Duct Transition Developer <span class="tag">rect↔rect · round↔rect</span></h1>
+</header>
+<div class="tabs">
+  <div class="tab active" id="tabRR" onclick="setMode('rr')">RECT → RECT</div>
+  <div class="tab" id="tabRC" onclick="setMode('rc')">ROUND ↔ RECT</div>
+</div>
+<main>
+  <div class="inputs">
+    <div id="inRR">
+      <fieldset><legend>Big end (mm)</legend>
+        <div class="row">
+          <div class="fld"><label>A1 (width, x)</label><input id="rrA1" type="number" value="1200"></div>
+          <div class="fld"><label>B1 (depth, y)</label><input id="rrB1" type="number" value="1000"></div>
+        </div>
+      </fieldset>
+      <fieldset><legend>Small end (mm)</legend>
+        <div class="row">
+          <div class="fld"><label>A2 (width, x)</label><input id="rrA2" type="number" value="500"></div>
+          <div class="fld"><label>B2 (depth, y)</label><input id="rrB2" type="number" value="800"></div>
+        </div>
+      </fieldset>
+      <fieldset><legend>Geometry</legend>
+        <div class="row">
+          <div class="fld"><label>Length L</label><input id="rrL" type="number" value="600"></div>
+        </div>
+        <div class="row">
+          <div class="fld"><label>Offset ex</label><input id="rrEx" type="number" value="0"></div>
+          <div class="fld"><label>Offset ey</label><input id="rrEy" type="number" value="0"></div>
+        </div>
+        <div class="hint">ex, ey = small-end centre shift. Flat-on-bottom: ey = −(B1−B2)/2</div>
+      </fieldset>
+      <fieldset><legend>Material</legend>
+        <div class="row">
+          <div class="fld"><label>Thk t (mm)</label><input id="rrT" type="number" value="0.8" step="0.1"></div>
+          <div class="fld"><label>ρ (kg/m³)</label><input id="rrRho" type="number" value="7850"></div>
+        </div>
+        <div class="row">
+          <div class="fld"><label>Seam/lock allowance %</label><input id="rrAllow" type="number" value="0" step="0.5"></div>
+        </div>
+      </fieldset>
+    </div>
+    <div id="inRC" style="display:none">
+      <fieldset><legend>Rectangular end (mm)</legend>
+        <div class="row">
+          <div class="fld"><label>a (width, x)</label><input id="rcA" type="number" value="1200"></div>
+          <div class="fld"><label>b (depth, y)</label><input id="rcB" type="number" value="1000"></div>
+        </div>
+      </fieldset>
+      <fieldset><legend>Round end (mm)</legend>
+        <div class="row">
+          <div class="fld"><label>Ø D</label><input id="rcD" type="number" value="800"></div>
+          <div class="fld"><label>Height H</label><input id="rcH" type="number" value="600"></div>
+        </div>
+        <div class="row">
+          <div class="fld"><label>Offset ex</label><input id="rcEx" type="number" value="0"></div>
+          <div class="fld"><label>Offset ey</label><input id="rcEy" type="number" value="0"></div>
+        </div>
+        <div class="hint">Same pattern whether round end is top or bottom.</div>
+      </fieldset>
+      <fieldset><legend>Construction</legend>
+        <div class="row">
+          <div class="fld"><label>Circle divisions N</label>
+            <select id="rcN"><option>8</option><option>12</option><option selected>16</option><option>20</option><option>24</option></select>
+          </div>
+        </div>
+        <div class="hint">N/4 gore elements per corner + 4 flat triangles.</div>
+      </fieldset>
+      <fieldset><legend>Material</legend>
+        <div class="row">
+          <div class="fld"><label>Thk t (mm)</label><input id="rcT" type="number" value="0.8" step="0.1"></div>
+          <div class="fld"><label>ρ (kg/m³)</label><input id="rcRho" type="number" value="7850"></div>
+        </div>
+        <div class="row">
+          <div class="fld"><label>Seam/lock allowance %</label><input id="rcAllow" type="number" value="0" step="0.5"></div>
+        </div>
+      </fieldset>
+    </div>
+  </div>
+  <div class="outputs" id="out"></div>
+</main>
+
+<script>
+/*MATH-BEGIN*/
+"use strict";
+const d3v=(p,q)=>Math.hypot(q[0]-p[0],q[1]-p[1],q[2]-p[2]);
+const d2v=(p,q)=>Math.hypot(q[0]-p[0],q[1]-p[1]);
+function tri3(p,q,r){
+  const ux=q[0]-p[0],uy=q[1]-p[1],uz=q[2]-p[2];
+  const vx=r[0]-p[0],vy=r[1]-p[1],vz=r[2]-p[2];
+  const cx=uy*vz-uz*vy, cy=uz*vx-ux*vz, cz=ux*vy-uy*vx;
+  return 0.5*Math.hypot(cx,cy,cz);
+}
+// intersection of circles (u,du),(v,dv); pick candidate on opposite side of line u->v from point w
+function circInt(u,du,v,dv,w){
+  const dx=v[0]-u[0], dy=v[1]-u[1]; const d=Math.hypot(dx,dy);
+  if(d<1e-12) return null;
+  const a=(du*du-dv*dv+d*d)/(2*d);
+  let h2=du*du-a*a;
+  if(h2 < -1e-6*Math.max(1,du*du)) return null;
+  h2=Math.max(h2,0);
+  const h=Math.sqrt(h2);
+  const mx=u[0]+a*dx/d, my=u[1]+a*dy/d;
+  const c1=[mx-h*dy/d, my+h*dx/d], c2=[mx+h*dy/d, my-h*dx/d];
+  if(!w) return c1;
+  const side=p=>dx*(p[1]-u[1])-dy*(p[0]-u[0]);
+  const sw=side(w);
+  return (side(c1)*sw<=0)?c1:c2;
+}
+// generic triangle-strip development. tris: array of [i,j,k] into verts (3D).
+// consecutive triangles must share an edge. Returns dev[] of 2D points.
+function developStrip(verts,tris,seed){
+  const dev=new Array(verts.length).fill(null);
+  const t0=tris[0];
+  dev[t0[0]]=seed.p0; dev[t0[1]]=seed.p1;
+  dev[t0[2]]=circInt(dev[t0[0]],d3v(verts[t0[0]],verts[t0[2]]),
+                     dev[t0[1]],d3v(verts[t0[1]],verts[t0[2]]),seed.away);
+  let prev=t0;
+  for(let k=1;k<tris.length;k++){
+    const t=tris[k];
+    const placed=t.filter(id=>dev[id]!==null);
+    const nid=t.find(id=>dev[id]===null);
+    if(nid===undefined){prev=t;continue;}
+    const w=prev.find(id=>!t.includes(id));
+    dev[nid]=circInt(dev[placed[0]],d3v(verts[placed[0]],verts[nid]),
+                     dev[placed[1]],d3v(verts[placed[1]],verts[nid]),dev[w]);
+    if(!dev[nid]) return null;
+    prev=t;
+  }
+  return dev;
+}
+// ---------- Rect -> Rect ----------
+function rectRect(p){
+  const {A1,B1,A2,B2,L,ex,ey}=p;
+  const big=[[A1/2,B1/2,0],[-A1/2,B1/2,0],[-A1/2,-B1/2,0],[A1/2,-B1/2,0]];
+  const sml=[[ex+A2/2,ey+B2/2,L],[ex-A2/2,ey+B2/2,L],[ex-A2/2,ey-B2/2,L],[ex+A2/2,ey-B2/2,L]];
+  const names=["North (+y)","West (−x)","South (−y)","East (+x)"];
+  const faces=[];
+  let area=0;
+  for(let k=0;k<4;k++){
+    const k1=(k+1)%4;
+    const Q0=big[k],Q1=big[k1],S1=sml[k1],S0=sml[k];
+    const a1=tri3(Q0,Q1,S1), a2=tri3(Q0,S1,S0);
+    area+=a1+a2;
+    // develop the face: Q0 at (0,0), Q1 along +x; S1 above; S0 via break diagonal Q0-S1
+    const verts=[Q0,Q1,S1,S0];
+    const tris=[[0,1,2],[0,2,3]];
+    const dev=developStrip(verts,tris,{p0:[0,0],p1:[d3v(Q0,Q1),0],away:[d3v(Q0,Q1)/2,-1]});
+    faces.push({
+      name:names[k],
+      bigEdge:d3v(Q0,Q1), smallEdge:d3v(S0,S1),
+      slant0:d3v(Q0,S0), slant1:d3v(Q1,S1), diag:d3v(Q0,S1),
+      area:a1+a2, dev, corners:[Q0,Q1,S1,S0]
+    });
+  }
+  return {faces,area};
+}
+// ---------- Round <-> Rect ----------
+function roundRect(p){
+  const {a,b,D,H,ex,ey,N}=p;
+  const R=D/2, q=N/4;
+  const C=[[a/2,b/2,0],[-a/2,b/2,0],[-a/2,-b/2,0],[a/2,-b/2,0]]; // A=NE,B=NW,C=SW,D=SE
+  const P=[];
+  for(let i=0;i<=N;i++){
+    const th=2*Math.PI*i/N;
+    P.push([ex+R*Math.cos(th), ey+R*Math.sin(th), H]);
+  }
+  const M=[a/2,0,0];
+  const verts=[M,...C,M,...P];               // ids: 0=M1,1..4=corners,5=M2,6..6+N=P0..PN
+  const iM1=0,iC=[1,2,3,4],iM2=5,iP=i=>6+i;
+  const tris=[[iM1,iP(0),iC[0]]];
+  for(let i=0;i<q;i++)      tris.push([iC[0],iP(i),iP(i+1)]);
+  tris.push([iC[0],iC[1],iP(q)]);
+  for(let i=q;i<2*q;i++)    tris.push([iC[1],iP(i),iP(i+1)]);
+  tris.push([iC[1],iC[2],iP(2*q)]);
+  for(let i=2*q;i<3*q;i++)  tris.push([iC[2],iP(i),iP(i+1)]);
+  tris.push([iC[2],iC[3],iP(3*q)]);
+  for(let i=3*q;i<4*q;i++)  tris.push([iC[3],iP(i),iP(i+1)]);
+  tris.push([iC[3],iM2,iP(N)]);
+  let area=0;
+  const elements=tris.map((t,idx)=>{
+    const A3=tri3(verts[t[0]],verts[t[1]],verts[t[2]]);
+    area+=A3;
+    return {idx:idx+1, ids:t,
+      s1:d3v(verts[t[0]],verts[t[1]]),
+      s2:d3v(verts[t[1]],verts[t[2]]),
+      s3:d3v(verts[t[2]],verts[t[0]]), area:A3};
+  });
+  // develop: seam M1->P0 vertical, pattern unrolls to +x
+  return {verts,tris,elements,area,q,R,
+    chord:2*R*Math.sin(Math.PI/N),
+    seamTL:d3v(M,P[0]),
+    corners:C, circle:P, mid:M,
+    dev:developStrip(verts,tris,{p0:[0,0],p1:[0,d3v(M,P[0])],away:[-1,d3v(M,P[0])/2]})};
+}
+// ---------- DXF export (R12 ASCII, mm, true scale) ----------
+const dxfN=x=>x.toFixed(3);
+const nf1=x=>x.toFixed(1);
+function dxfDoc(ents){
+  const L=[];
+  L.push('0','SECTION','2','HEADER','9','$INSUNITS','70','4','0','ENDSEC');
+  L.push('0','SECTION','2','TABLES');
+  L.push('0','TABLE','2','LTYPE','70','1',
+        '0','LTYPE','2','CONTINUOUS','70','0','3','Solid line','72','65','73','0','40','0.0',
+        '0','ENDTAB');
+  L.push('0','TABLE','2','LAYER','70','4');
+  for(const [name,color] of [['CUT','7'],['BEND','1'],['TEXT','3'],['NOTE','8']])
+    L.push('0','LAYER','2',name,'70','0','62',color,'6','CONTINUOUS');
+  L.push('0','ENDTAB','0','ENDSEC');
+  L.push('0','SECTION','2','ENTITIES',...ents,'0','ENDSEC','0','EOF');
+  return L.join('\r\n');
+}
+const dxfLine=(a,b,layer)=>['0','LINE','8',layer,'10',dxfN(a[0]),'20',dxfN(a[1]),'11',dxfN(b[0]),'21',dxfN(b[1])];
+const dxfText=(p,h,rot,txt,layer)=>['0','TEXT','8',layer,'10',dxfN(p[0]),'20',dxfN(p[1]),'40',dxfN(h),'50',dxfN(rot),'1',String(txt)];
+function dxfEdgeLabel(a,b,txt,h,layer,frac=0.5){
+  const mx=a[0]+(b[0]-a[0])*frac, my=a[1]+(b[1]-a[1])*frac;
+  let ang=Math.atan2(b[1]-a[1],b[0]-a[0]);
+  if(ang>Math.PI/2+1e-9||ang<=-Math.PI/2+1e-9) ang+=Math.PI;
+  const nx=-Math.sin(ang),ny=Math.cos(ang);
+  return dxfText([mx+nx*h*0.4,my+ny*h*0.4],h,ang*180/Math.PI,txt,layer);
+}
+function dxfRoundRect(r,p){
+  const d=r.dev, N=p.N, q=r.q, iM1=0,iM2=5,iC=[1,2,3,4],iP=i=>6+i;
+  let minx=1e18,miny=1e18,maxx=-1e18,maxy=-1e18;
+  d.forEach(pt=>{if(pt){minx=Math.min(minx,pt[0]);maxx=Math.max(maxx,pt[0]);miny=Math.min(miny,pt[1]);maxy=Math.max(maxy,pt[1]);}});
+  const h=Math.max(maxx-minx,maxy-miny)/70;
+  const E=[];
+  const base=[iM1,iC[0],iC[1],iC[2],iC[3],iM2];
+  for(let k=0;k<base.length-1;k++){
+    const a=d[base[k]],b=d[base[k+1]];
+    E.push(...dxfLine(a,b,'CUT'));
+    E.push(...dxfEdgeLabel(a,b,nf1(d2v(a,b)),h,'TEXT'));
+  }
+  for(let i=0;i<N;i++) E.push(...dxfLine(d[iP(i)],d[iP(i+1)],'CUT'));
+  E.push(...dxfLine(d[iM1],d[iP(0)],'CUT'),...dxfLine(d[iM2],d[iP(N)],'CUT'));
+  E.push(...dxfEdgeLabel(d[iM1],d[iP(0)],nf1(r.seamTL),h,'TEXT'));
+  E.push(...dxfEdgeLabel(d[iM2],d[iP(N)],nf1(r.seamTL),h,'TEXT'));
+  const cn=['A','B','C','D'];
+  for(let j=0;j<4;j++){
+    for(let i=j*q;i<=(j+1)*q;i++){
+      const a=d[iC[j]],b=d[iP(i)];
+      E.push(...dxfLine(a,b,'BEND'));
+      E.push(...dxfEdgeLabel(a,b,nf1(d2v(a,b)),h*0.8,'TEXT',0.55));
+    }
+    E.push(...dxfText([d[iC[j]][0]-h*0.5,d[iC[j]][1]-h*1.8],h*1.4,0,cn[j],'TEXT'));
+  }
+  for(let i=0;i<=N;i++){
+    const j=Math.min(Math.floor(i/q),3);
+    const a=d[iC[j]],b=d[iP(i)];
+    const L2=d2v(a,b), ux=(b[0]-a[0])/L2, uy=(b[1]-a[1])/L2;
+    E.push(...dxfText([b[0]+ux*h*0.8,b[1]+uy*h*0.8],h*0.9,0,String(i+1),'TEXT'));
+  }
+  const notes=[
+    `ROUND-RECT TRANSITION DEVELOPMENT  N=${N}`,
+    `RECT ${p.a} x ${p.b}  TO  DIA ${p.D}  H=${p.H}  OFFSET ex=${p.ex} ey=${p.ey}`,
+    `CHORD c = ${nf1(r.chord)} (CONSTANT POINT-TO-POINT ON CIRCLE)`,
+    `NEUTRAL SURFACE AREA = ${(r.area/1e6).toFixed(4)} M2   ALL DIMS TRUE LENGTH, MM`
+  ];
+  notes.forEach((t,k)=>E.push(...dxfText([minx,miny-h*2.5-k*h*1.8],h,0,t,'NOTE')));
+  return dxfDoc(E);
+}
+function dxfRectRect(rr,p){
+  const E=[];
+  let ox=0;
+  const gap=Math.max(p.A1,p.B1)*0.15;
+  rr.faces.forEach(f=>{
+    const d=f.dev.map(pt=>[pt[0]+ox,pt[1]]);
+    let minx=1e18,maxx=-1e18,miny=1e18;
+    d.forEach(pt=>{minx=Math.min(minx,pt[0]);maxx=Math.max(maxx,pt[0]);miny=Math.min(miny,pt[1]);});
+    const h=Math.max(f.bigEdge,f.slant0)/60;
+    const edges=[[0,1,f.bigEdge],[1,2,f.slant1],[2,3,f.smallEdge],[3,0,f.slant0]];
+    for(const [i,j,len] of edges){
+      E.push(...dxfLine(d[i],d[j],'CUT'));
+      E.push(...dxfEdgeLabel(d[i],d[j],nf1(len),h,'TEXT'));
+    }
+    E.push(...dxfLine(d[0],d[2],'BEND'));
+    E.push(...dxfEdgeLabel(d[0],d[2],nf1(f.diag),h*0.85,'TEXT',0.35));
+    E.push(...dxfText([minx,miny-h*2.2],h,0,f.name.toUpperCase()+' FACE','NOTE'));
+    ox=maxx+gap;
+  });
+  const notes=[
+    `RECT-RECT TRANSITION  ${p.A1}x${p.B1} TO ${p.A2}x${p.B2}  L=${p.L}  ex=${p.ex} ey=${p.ey}`,
+    `DASHED DIAGONAL = BREAK LINE. ALL DIMS TRUE LENGTH, MM. AREA = ${(rr.area/1e6).toFixed(4)} M2`
+  ];
+  notes.forEach((t,k)=>E.push(...dxfText([0,-Math.max(p.B1,p.B2)*0.25-k*Math.max(p.A1,p.B1)/45],Math.max(p.A1,p.B1)/55,0,t,'NOTE')));
+  return dxfDoc(E);
+}
+/*MATH-END*/
+
+// ---------------- UI ----------------
+let mode='rr';
+const $=id=>document.getElementById(id);
+const num=id=>parseFloat($(id).value)||0;
+const fmt=(x,d=1)=>x.toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
+
+function setMode(m){
+  mode=m;
+  $('tabRR').classList.toggle('active',m==='rr');
+  $('tabRC').classList.toggle('active',m==='rc');
+  $('inRR').style.display=m==='rr'?'':'none';
+  $('inRC').style.display=m==='rc'?'':'none';
+  render();
+}
+document.querySelectorAll('input,select').forEach(el=>el.addEventListener('input',render));
+
+function svgFromDev(pts,paths,labels,circles){
+  // pts unused directly; paths: [{d:[[x,y]..],cls}], labels: [{x,y,t,cls}], circles:[{x,y}]
+  let minx=1e18,miny=1e18,maxx=-1e18,maxy=-1e18;
+  const scan=p=>{minx=Math.min(minx,p[0]);maxx=Math.max(maxx,p[0]);miny=Math.min(miny,p[1]);maxy=Math.max(maxy,p[1]);};
+  paths.forEach(pa=>pa.d.forEach(scan));
+  const w=maxx-minx,h=maxy-miny,m=Math.max(w,h)*0.07+20;
+  const vb=`${minx-m} ${-(maxy+m)} ${w+2*m} ${h+2*m}`;
+  const Y=y=>-y;
+  let s=`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb}" font-family="ui-monospace,Consolas,monospace">`;
+  s+=`<style>.b{stroke:#e8eef2;stroke-width:${Math.max(w,h)/400};fill:none}
+      .r{stroke:#3f7c8a;stroke-width:${Math.max(w,h)/800};fill:none;stroke-dasharray:${Math.max(w,h)/120} ${Math.max(w,h)/240}}
+      .s{stroke:#53c7d8;stroke-width:${Math.max(w,h)/500};fill:none}
+      .lb{fill:#e2a33b;font-size:${Math.max(w,h)/45}px}
+      .lb2{fill:#8fa0ad;font-size:${Math.max(w,h)/55}px}
+      .pt{fill:#53c7d8}</style>`;
+  for(const pa of paths){
+    s+=`<polyline class="${pa.cls}" points="${pa.d.map(p=>p[0].toFixed(2)+','+Y(p[1]).toFixed(2)).join(' ')}"/>`;
+  }
+  for(const c of (circles||[])) s+=`<circle class="pt" cx="${c[0].toFixed(2)}" cy="${Y(c[1]).toFixed(2)}" r="${Math.max(w,h)/250}"/>`;
+  for(const l of (labels||[])) s+=`<text class="${l.cls||'lb'}" x="${l.x.toFixed(2)}" y="${Y(l.y).toFixed(2)}" text-anchor="middle">${l.t}</text>`;
+  s+=`</svg>`;
+  return s;
+}
+function dlSVG(btnId,holderId,name){
+  const svg=$(holderId).innerHTML;
+  const blob=new Blob([svg],{type:'image/svg+xml'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=name; a.click();
+  URL.revokeObjectURL(a.href);
+}
+window.dlSVG=dlSVG;
+let lastRR=null,lastRC=null;
+function dlText(txt,name){
+  const blob=new Blob([txt],{type:'application/dxf'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download=name; a.click();
+  URL.revokeObjectURL(a.href);
+}
+window.exportDxfRR=()=>{ if(lastRR) dlText(dxfRectRect(lastRR.r,lastRR.p),'rect-rect-faces.dxf'); };
+window.exportDxfRC=()=>{ if(lastRC) dlText(dxfRoundRect(lastRC.r,lastRC.p),'round-rect-development.dxf'); };
+
+function render(){
+  const out=$('out');
+  if(mode==='rr') renderRR(out); else renderRC(out);
+}
+
+function renderRR(out){
+  const p={A1:num('rrA1'),B1:num('rrB1'),A2:num('rrA2'),B2:num('rrB2'),
+           L:num('rrL'),ex:num('rrEx'),ey:num('rrEy')};
+  const t=num('rrT'), rho=num('rrRho'), allow=num('rrAllow')/100;
+  if(p.A1<=0||p.B1<=0||p.A2<=0||p.B2<=0||p.L<=0){out.innerHTML='<p class="warn">Enter positive dimensions.</p>';return;}
+  const r=rectRect(p);
+  lastRR={r,p};
+  const Am2=r.area/1e6;
+  const W=Am2*(t/1000)*rho*(1+allow);
+  let h=`<div class="summary">
+    <div class="card"><div class="k">Surface area</div><div class="v">${fmt(Am2,3)} <small>m²</small></div></div>
+    <div class="card amber"><div class="k">Weight @ ${t} mm</div><div class="v">${fmt(W,2)} <small>kg</small></div></div>
+    <div class="card"><div class="k">Sheet unit wt</div><div class="v">${fmt(t/1000*rho,2)} <small>kg/m²</small></div></div>
+    <div class="card"><div class="k">Slope check</div><div class="v">${fmt(Math.max(Math.abs(p.A1-p.A2)/2+Math.abs(p.ex),Math.abs(p.B1-p.B2)/2+Math.abs(p.ey))/p.L*100,0)}<small> % max side taper</small></div></div>
+  </div>`;
+  h+=`<h2>Face true lengths (mm)</h2><div class="tablewrap"><table>
+    <tr><th>Face</th><th>Big edge</th><th>Small edge</th><th>Slant TL (start)</th><th>Slant TL (end)</th><th>Break diag TL</th><th>Area m²</th></tr>`;
+  for(const f of r.faces){
+    h+=`<tr><td>${f.name}</td><td>${fmt(f.bigEdge)}</td><td>${fmt(f.smallEdge)}</td>
+        <td>${fmt(f.slant0)}</td><td>${fmt(f.slant1)}</td><td>${fmt(f.diag)}</td><td>${fmt(f.area/1e6,4)}</td></tr>`;
+  }
+  h+=`</table></div>`;
+  h+=`<h2>Developed face patterns <button onclick="exportDxfRR()" style="margin-left:10px">Export DXF (all 4 faces)</button></h2>`;
+  r.faces.forEach((f,i)=>{
+    const d=f.dev;
+    const paths=[
+      {cls:'b',d:[d[0],d[1],d[2],d[3],d[0]]},
+      {cls:'r',d:[d[0],d[2]]}
+    ];
+    const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];
+    const labels=[
+      {...xy(mid(d[0],d[1])),t:fmt(f.bigEdge)},
+      {...xy(mid(d[2],d[3])),t:fmt(f.smallEdge)},
+      {...xy(mid(d[0],d[3])),t:fmt(f.slant0)},
+      {...xy(mid(d[1],d[2])),t:fmt(f.slant1)},
+      {...xy(mid(d[0],d[2])),t:fmt(f.diag),cls:'lb2'}
+    ];
+    h+=`<div class="svgwrap" id="rrsvg${i}">${svgFromDev(null,paths,labels)}</div>
+        <div class="svgbar"><span class="cap">${f.name} face — dashed line = break diagonal</span>
+        <button onclick="dlSVG(null,'rrsvg${i}','face-${i+1}.svg')">Download SVG</button></div>`;
+  });
+  h+=methodRR();
+  out.innerHTML=h;
+}
+const xy=p=>({x:p[0],y:p[1]});
+
+function renderRC(out){
+  const p={a:num('rcA'),b:num('rcB'),D:num('rcD'),H:num('rcH'),
+           ex:num('rcEx'),ey:num('rcEy'),N:parseInt($('rcN').value)};
+  const t=num('rcT'), rho=num('rcRho'), allow=num('rcAllow')/100;
+  if(p.a<=0||p.b<=0||p.D<=0||p.H<=0){out.innerHTML='<p class="warn">Enter positive dimensions.</p>';return;}
+  const r=roundRect(p);
+  lastRC={r,p};
+  if(!r.dev){out.innerHTML='<p class="warn">Pattern could not be developed — geometry too extreme (check offsets).</p>';return;}
+  let warn='';
+  if(Math.abs(p.ex)+r.R>p.a/2 || Math.abs(p.ey)+r.R>p.b/2)
+    warn=`<p class="warn">⚠ Circle extends beyond the rectangle in plan — surface is re-entrant; pattern may self-overlap. Check offsets/sizes.</p>`;
+  const Am2=r.area/1e6;
+  const W=Am2*(t/1000)*rho*(1+allow);
+  const q=r.q, N=p.N;
+  const girth=N*r.chord, trueC=Math.PI*p.D;
+  const dev=(trueC-girth)/trueC*100;
+  const facetCls=dev>1.5?'card amber':'card';
+  let h=`${warn}<div class="summary">
+    <div class="card"><div class="k">Surface area</div><div class="v">${fmt(Am2,3)} <small>m²</small></div></div>
+    <div class="card amber"><div class="k">Weight @ ${t} mm</div><div class="v">${fmt(W,2)} <small>kg</small></div></div>
+    <div class="card"><div class="k">Chord c (const.)</div><div class="v">${fmt(r.chord)} <small>mm</small></div></div>
+    <div class="card"><div class="k">Seam line TL</div><div class="v">${fmt(r.seamTL)} <small>mm</small></div></div>
+    <div class="card"><div class="k">Elements</div><div class="v">${N+5} <small>triangles (${q}/corner gore + 3 flat + 2 seam half)</small></div></div>
+    <div class="${facetCls}"><div class="k">Facet shortfall</div><div class="v">${fmt(dev,2)}<small> % under Ø${p.D} girth</small></div></div>
+  </div>`;
+  if(N===8) h+=`<p class="hint" style="margin-bottom:12px">8-piece is an octagonal approximation — the round end is fabricated as 8 flats, chord girth ${fmt(girth)} mm vs true circumference ${fmt(trueC)} mm. Fine for low-velocity/low-pressure work and quick shop jobs; use 16+ where the round end must mate a rolled pipe or spigot.</p>`;
+  // full development SVG
+  const d=r.dev, iM1=0,iM2=5,iP=i=>6+i,iC=[1,2,3,4];
+  const base=[d[iM1],d[iC[0]],d[iC[1]],d[iC[2]],d[iC[3]],d[iM2]];
+  const top=[]; for(let i=0;i<=N;i++) top.push(d[iP(i)]);
+  const paths=[{cls:'b',d:[...base]},{cls:'b',d:top},
+               {cls:'b',d:[d[iM1],d[iP(0)]]},{cls:'b',d:[d[iM2],d[iP(N)]]}];
+  for(let j=0;j<4;j++)
+    for(let i=j*q;i<=(j+1)*q;i++)
+      paths.push({cls:'r',d:[d[iC[j]],d[iP(i)]]});
+  const circles=top;
+  const labels=[];
+  const cn=['A','B','C','D'];
+  for(let j=0;j<4;j++) labels.push({x:d[iC[j]][0],y:d[iC[j]][1]-Math.max(p.a,p.b)*0.05,t:cn[j]});
+  for(let i=0;i<=N;i++) labels.push({x:d[iP(i)][0],y:d[iP(i)][1]+Math.max(p.a,p.b)*0.04,t:String(i+1),cls:'lb2'});
+  h+=`<h2>Development (one piece, seam at mid-side E)</h2>
+      <div class="svgwrap" id="rcsvg">${svgFromDev(null,paths,labels,circles)}</div>
+      <div class="svgbar"><span class="cap">Solid = cut lines · dashed = triangulation/bend rays · points 1–${N+1} on circle (1 &amp; ${N+1} meet at seam)</span>
+      <button onclick="exportDxfRC()">Export DXF</button>
+      <button onclick="dlSVG(null,'rcsvg','round-rect-development.svg')">Download SVG</button></div>`;
+  // TL tables per corner
+  h+=`<h2>True lengths corner → circle points (mm)</h2><div class="tablewrap"><table><tr><th>Pt</th>`;
+  for(let j=0;j<4;j++) h+=`<th>Corner ${cn[j]}</th>`;
+  h+=`</tr>`;
+  for(let k=0;k<=q;k++){
+    h+=`<tr><td>ray ${k+1}</td>`;
+    for(let j=0;j<4;j++){
+      const i=j*q+k;
+      const TL=d3vv(r.corners[j],r.circle[i]);
+      h+=`<td>Pt ${i+1}: ${fmt(TL)}</td>`;
+    }
+    h+=`</tr>`;
+  }
+  h+=`</table></div>
+  <p class="hint">Layout on sheet: mark base girth (½b, a, b, a, ½b), swing arcs of TL from each corner and chord c = ${fmt(r.chord)} mm point-to-point. Sides of rectangle are laid true length.</p>`;
+  // element table
+  h+=`<h2>Piece sizes — every element, side lengths (mm)</h2><div class="tablewrap"><table>
+      <tr><th>#</th><th>Element</th><th>Side 1</th><th>Side 2</th><th>Side 3</th><th>Area m²</th></tr>`;
+  r.elements.forEach(e=>{
+    h+=`<tr><td>${e.idx}</td><td>${elName(e,q,N,cn)}</td><td>${fmt(e.s1)}</td><td>${fmt(e.s2)}</td><td>${fmt(e.s3)}</td><td>${fmt(e.area/1e6,4)}</td></tr>`;
+  });
+  h+=`</table></div>`;
+  h+=methodRC();
+  out.innerHTML=h;
+}
+const d3vv=(p,q)=>Math.hypot(q[0]-p[0],q[1]-p[1],q[2]-p[2]);
+function elName(e,q,N,cn){
+  const ids=e.ids;
+  if(ids.includes(0)) return 'Seam half-flat (E)';
+  if(ids.includes(5)) return 'Seam half-flat (E)';
+  if(ids[0]>=1&&ids[0]<=4&&ids[1]>=1&&ids[1]<=4) return `Flat triangle ${cn[ids[0]-1]}–${cn[ids[1]-1]}`;
+  const j=ids[0]-1;
+  return `Gore ${cn[j]} · pts ${ids[1]-5}–${ids[2]-5}`;
+}
+function methodRR(){
+  return `<details><summary>Method — rect→rect</summary><div class="body">
+  <p>Corners at <code>z=0</code>: (±A1/2, ±B1/2); at <code>z=L</code>: (ex±A2/2, ey±B2/2). Each face is a warped quad fabricated with a break along the diagonal; true area = sum of the two 3-D triangles via <code>½|u×v|</code>. Concentric closed form: <code>A=(A1+A2)·√(L²+((B1−B2)/2)²)+(B1+B2)·√(L²+((A1−A2)/2)²)</code>.</p>
+  <p>Face patterns are exact developments: edges and the break diagonal laid at their true lengths. Weight <code>W=ρ·t·A·(1+allowance)</code>. Enter dimensions at mid-thickness (neutral surface); for HVAC gauge the correction is negligible, for plate use inside dims + t.</p>
+  </div></details>`;
+}
+function methodRC(){
+  return `<details><summary>Method — round↔rect (triangulation)</summary><div class="body">
+  <p>Circle points <code>P_i=(ex+R·cosθ_i, ey+R·sinθ_i, H)</code>, <code>θ_i=2πi/N</code>. Surface = 4 flat triangles (base = rectangle side, apex = facing circle point at θ=0°,90°,180°,270°) + 4 corner gores of N/4 elements. True length <code>TL=√((x_i−C_x)²+(y_i−C_y)²+H²)</code>, chord <code>c=2R·sin(π/N)</code>.</p>
+  <p>The flat pattern unrolls the triangle strip exactly: each new point is the intersection of an arc TL from the corner and arc c from the previous point, placed on the opposite side of the shared edge. Area = Σ triangle areas (cross-product); this is the neutral-surface area, so weight = <code>ρ·t·A·(1+allowance)</code>. Identical whichever end is up.</p>
+  </div></details>`;
+}
+setMode('rr');
+</script>
+</body>
+</html>

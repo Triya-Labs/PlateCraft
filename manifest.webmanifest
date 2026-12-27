@@ -1,0 +1,24 @@
+{
+  "name": "OET Duct Transitions",
+  "short_name": "Duct Transitions",
+  "description": "Fabrication-ready flat pattern development for HVAC duct transitions and round or rectangular miter bends, with true-scale DXF output. Part of the Open Engineering Tools platform.",
+  "id": "/oet-duct-transitions",
+  "start_url": ".",
+  "scope": ".",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#eef1f5",
+  "theme_color": "#0a6e8f",
+  "categories": ["productivity", "utilities", "engineering"],
+  "icons": [
+    { "src": "assets/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "assets/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "assets/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Flat pattern", "url": "./#view=pattern" },
+    { "name": "Geometry catalogue", "url": "./#gallery" },
+    { "name": "Report", "url": "./#view=report" }
+  ]
+}

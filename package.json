@@ -1,0 +1,28 @@
+{
+  "name": "oet-duct-transitions",
+  "version": "1.1.0",
+  "description": "OET Duct Transitions - fabrication-ready flat pattern development for HVAC duct transitions and miter bends (PWA, offline, zero runtime dependencies).",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "serve": "npx --yes http-server -p 8080 -c-1 .",
+    "preview": "npm run build && npx --yes http-server -p 8080 -c-1 dist",
+    "deploy": "npm run build && npx --yes wrangler pages deploy dist --project-name platecraft-oet",
+    "test": "node --test tests/*.test.js",
+    "test:e2e": "node tests/e2e/run-e2e.mjs",
+    "icons": "node tools/make-icons.mjs",
+    "catalogue": "node tools/make-catalogue.mjs",
+    "lint": "eslint .",
+    "check:live": "node tools/check-live.mjs"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1"
+  }
+}

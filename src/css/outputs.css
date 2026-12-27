@@ -1,0 +1,15 @@
+/* Shop outputs. Uses the app's theme tokens, old or new names. */
+.out { font-family: var(--sans, system-ui, sans-serif); display: grid; gap: 16px; max-width: 760px; margin: 0 auto; }
+.out-card { background: var(--ui, var(--surface)); border: 1px solid var(--line, var(--border)); border-radius: 12px; padding: 16px; display: grid; gap: 10px; }
+.out label { font-family: inherit; letter-spacing: 0; text-transform: none; }
+.out-card h3 { font-size: 18px; }
+.out-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px 14px; }
+.out-field { display: grid; gap: 4px; font-size: 14px; color: var(--ink); }
+.out-field select, .out-field input { min-height: 44px; width: 100%; font: inherit; font-size: 16px; padding: 6px 10px; border-radius: 8px; border: 1px solid var(--line, var(--border-strong)); background: var(--ui2, var(--surface-2)); color: var(--ink); }
+.out-check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 16px; color: var(--ink); cursor: pointer; }
+.out-check input { width: 22px; height: 22px; flex: 0 0 auto; accent-color: var(--go, var(--accent)); }
+.out-hint { font-size: 14px; color: var(--mute, var(--muted)); }
+.out-go { min-height: 48px; font: inherit; font-size: 16px; font-weight: 600; border: 0; border-radius: 10px; padding: 8px 18px; cursor: pointer; background: var(--go, var(--accent)); color: var(--go-ink, var(--accent-ink)); }
+.out-go:focus-visible, .out-card :is(input, select):focus-visible { outline: 3px solid var(--sel, var(--accent)); outline-offset: 2px; }
+.out-msg { font-size: 14px; min-height: 20px; color: var(--ink); overflow-wrap: anywhere; }
+.out-msg.bad { color: var(--warn); font-weight: 600; }

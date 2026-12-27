@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="OET Duct Transitions">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0a6e8f"/>
+      <stop offset="1" stop-color="#5b3f8f"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="104" fill="url(#g)"/>
+  <g fill="none" stroke="#ffffff" stroke-width="16" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M74 388 L438 388 L344 214 L168 214 Z" opacity=".95"/>
+    <ellipse cx="256" cy="150" rx="112" ry="42"/>
+    <path d="M168 214 L163 168"/>
+    <path d="M344 214 L349 168"/>
+    <path d="M74 388 L152 158" opacity=".7"/>
+    <path d="M438 388 L360 158" opacity=".7"/>
+    <path d="M256 388 L256 192" opacity=".45" stroke-dasharray="26 18"/>
+  </g>
+</svg>

@@ -1,0 +1,8 @@
+# Cloudflare Pages project configuration.
+# Git-connected builds: build command `npm run build`, output directory `dist`.
+# Direct upload from a machine: `npm run deploy` (runs wrangler pages deploy).
+# The live address is platecraft.openengtools.com. The project name only sets the
+# *.pages.dev address, and platecraft.pages.dev already belongs to someone else.
+name = "platecraft-oet"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-10-01"

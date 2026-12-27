@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Fabrication-ready flat pattern development for HVAC duct transitions and round or rectangular miter bends, with true-scale DXF output. Works offline.">
+<meta name="theme-color" content="#0a6e8f">
+<meta property="og:title" content="OET · Duct Transitions">
+<meta property="og:description" content="Flat pattern development for duct transitions and miter bends — true-scale DXF, offline PWA.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="assets/icons/icon-512.png">
+<title>OET · Duct Transitions</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+<link rel="stylesheet" href="src/css/app.css">
+<link rel="stylesheet" href="src/css/outputs.css">
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <button class="ghost icon panel-toggle" id="btnPanel" title="Inputs" aria-label="Toggle input panel">☰</button>
+    <a class="brand" id="lnkHomeBrand" href="https://www.openengtools.com" title="Open Engineering Tools — all tools" rel="noopener">
+      <div class="mark">OET</div>
+      <div class="text">
+        <div class="name">Duct Transitions</div>
+        <div class="sub">Open Engineering Tools</div>
+      </div>
+    </a>
+    <div class="spacer"></div>
+    <div class="status" id="statusLine"></div>
+    <button id="btnGallery" class="primary"><span class="wide">Geometry catalogue</span><span class="narrow">Catalogue</span></button>
+    <button id="btnInstall" hidden>Install app</button>
+    <a class="btn ghost icon" id="lnkHome" href="https://www.openengtools.com" title="OET homepage — all tools" aria-label="OET homepage" rel="noopener">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5M5.5 10v9.5h4.5v-5.5h4v5.5h4.5V10" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>
+    </a>
+    <a class="btn ghost icon" id="lnkIssue" href="https://github.com/Triya-Labs/Duct_Transitions/issues/new" target="_blank" title="Report an issue on GitHub (your current job is attached as a link)" aria-label="Report an issue on GitHub" rel="noopener">
+      <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 7.5v5.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="16.3" r="1.2" fill="currentColor"/></svg>
+    </a>
+    <button id="btnTheme" class="ghost icon" title="Toggle light / dark (T)" aria-label="Toggle theme">◐</button>
+    <button id="btnHelp" class="ghost icon" title="How it works" aria-label="Help">?</button>
+  </header>
+
+  <main class="shell">
+    <aside class="panel" id="panel">
+      <div class="panel-scroll">
+        <div class="modeswitch" role="radiogroup" aria-label="What are you developing?">
+          <label><input type="radio" name="mode" id="modeTransition" value="transition" checked><span>Transition</span></label>
+          <label><input type="radio" name="mode" id="modeMiter" value="miter"><span>Miter bend</span></label>
+        </div>
+
+        <div data-mode="transition">
+        <fieldset>
+          <legend>Base opening</legend>
+          <div id="baseFields"></div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Top opening</legend>
+          <div id="topFields"></div>
+          <div class="row">
+            <div class="fld"><label for="topRotation">Rotation (°)</label><input id="topRotation" type="number" step="1" value="0"></div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Transition</legend>
+          <div class="row">
+            <div class="fld">
+              <label for="sizeRef">Opening sizes given as</label>
+              <select id="sizeRef"><option value="id">Inside</option><option value="mean" selected>Mean (mid-thickness)</option><option value="od">Outside</option></select>
+            </div>
+            <div class="fld"><label for="height">Height H (mm)</label><input id="height" type="number" value="600" min="1"></div>
+          </div>
+          <div class="row">
+            <div class="fld"><label for="offsetX">Offset dtX</label><input id="offsetX" type="number" value="0"></div>
+            <div class="fld"><label for="offsetY">Offset dtY</label><input id="offsetY" type="number" value="0"></div>
+          </div>
+          <div class="row">
+            <div class="fld"><label for="tiltAngle">Incline A (°)</label><input id="tiltAngle" type="number" value="0" step="1"></div>
+            <div class="fld"><label for="tiltAzimuth">Incline azimuth (°)</label><input id="tiltAzimuth" type="number" value="0" step="15"></div>
+          </div>
+          <div class="btnrow">
+            <button id="btnFlatBottom">Flat on bottom</button>
+            <button id="btnFlatSide">Flat on side</button>
+            <button id="btnConcentric">Concentric</button>
+          </div>
+          <div class="hint">H is the vertical rise to the centre of the top opening. A tilts the top plane; its sizes stay true in that plane.</div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Construction</legend>
+          <div class="row">
+            <div class="fld">
+              <label for="divisions">Circle divisions N</label>
+              <select id="divisions"><option>8</option><option>12</option><option selected>16</option><option>20</option><option>24</option></select>
+            </div>
+            <div class="fld">
+              <label for="pieces">Pattern pieces</label>
+              <select id="pieces"><option value="1" selected>1 (one seam)</option><option value="2">2</option><option value="4">4</option></select>
+            </div>
+          </div>
+          <div class="row">
+            <div class="fld">
+              <label for="seamStation">Seam at</label>
+              <select id="seamStation"></select>
+            </div>
+            <div class="fld">
+              <label for="diagonal">Triangulation</label>
+              <select id="diagonal">
+                <option value="auto" selected>Shortest diagonal</option>
+                <option value="forward">Base → next top</option>
+                <option value="backward">Next base → top</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <div class="fld">
+              <label for="roundEnds">Round ends cut to</label>
+              <select id="roundEnds">
+                <option value="arc" selected>True circumference (rolled, fits the pipe)</option>
+                <option value="chord">Straight facets (press-braked, corners on Ø)</option>
+              </select>
+            </div>
+          </div>
+          <div class="hint">N sets the facets per full circle (N/4 per corner) and is used for radiused corners too.</div>
+        </fieldset>
+        </div>
+
+        <div data-mode="miter" hidden>
+        <fieldset>
+          <legend>Section</legend>
+          <div class="row">
+            <div class="fld">
+              <label for="mSection">Shape</label>
+              <select id="mSection"><option value="circle">Round pipe</option><option value="rect">Rectangular duct</option></select>
+            </div>
+            <div class="fld">
+              <label for="mSizeRef">Size given as</label>
+              <select id="mSizeRef"><option value="od">Outside (OD)</option><option value="mean">Mean (mid-wall)</option><option value="id">Inside (ID)</option></select>
+            </div>
+          </div>
+          <div class="row" data-msec="circle">
+            <div class="fld">
+              <label for="mNps">Pipe size (NPS)</label>
+              <select id="mNps"></select>
+            </div>
+            <div class="fld"><label for="mD">Diameter D (mm)</label><input id="mD" type="number" value="610" min="1" step="0.1"></div>
+          </div>
+          <div class="row" data-msec="rect">
+            <div class="fld"><label for="mW">Width W (mm)</label><input id="mW" type="number" value="800" min="1"></div>
+            <div class="fld"><label for="mH">Depth H (mm)</label><input id="mH" type="number" value="500" min="1"></div>
+          </div>
+          <div class="row" data-msec="rect">
+            <div class="fld"><label for="mR">Corner radius (mm)</label><input id="mR" type="number" value="0" min="0"></div>
+            <div class="fld">
+              <label for="mRectSplit">Cut as</label>
+              <select id="mRectSplit"><option value="wrap">One wrap per piece</option><option value="panels">Heel, throat &amp; cheeks</option></select>
+            </div>
+          </div>
+          <div class="hint" data-msec="rect">W lies in the plane of the bend (heel to throat); H is cheek to cheek.</div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Bend</legend>
+          <div class="row">
+            <div class="fld"><label for="mRadius">Bend radius R (mm)</label><input id="mRadius" type="number" value="915" min="1"></div>
+            <div class="fld"><label for="mAngle">Bend angle θ (°)</label><input id="mAngle" type="number" value="90" min="1" max="180" step="0.5"></div>
+          </div>
+          <div class="chips" aria-label="Quick picks">
+            <span class="label">R</span>
+            <button type="button" data-rmul="1" title="R = 1 × size">1D</button><button type="button" data-rmul="1.5" title="R = 1.5 × size">1.5D</button>
+            <button type="button" data-rmul="2" title="R = 2 × size">2D</button><button type="button" data-rmul="3" title="R = 3 × size">3D</button>
+            <span class="label">θ</span>
+            <button type="button" data-ang="45">45°</button><button type="button" data-ang="60">60°</button><button type="button" data-ang="90">90°</button>
+          </div>
+          <label class="lbl">Number of pieces n</label>
+          <div class="seg" role="radiogroup" aria-label="Number of pieces" id="mPiecesGroup">
+            <label><input type="radio" name="mPieces" value="2"><span>2</span></label>
+            <label><input type="radio" name="mPieces" value="3"><span>3</span></label>
+            <label><input type="radio" name="mPieces" value="4"><span>4</span></label>
+            <label><input type="radio" name="mPieces" value="5" checked><span>5</span></label>
+            <label><input type="radio" name="mPieces" value="6"><span>6</span></label>
+            <label><input type="radio" name="mPieces" value="7"><span>7</span></label>
+            <label><input type="radio" name="mPieces" value="8"><span>8</span></label>
+          </div>
+          <div class="callout" id="mSummary"></div>
+          <div class="row">
+            <div class="fld"><label for="mTangent">Straight tangent each end (mm)</label><input id="mTangent" type="number" value="0" min="0"></div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Pattern</legend>
+          <div class="row">
+            <div class="fld">
+              <label for="mDivisions">Ordinate lines</label>
+              <select id="mDivisions"><option>8</option><option>12</option><option selected>16</option><option>24</option><option>32</option><option>48</option></select>
+            </div>
+            <div class="fld">
+              <label for="mSeam">Seam at</label>
+              <select id="mSeam">
+                <option value="side">Side (neutral axis)</option><option value="throat">Throat</option>
+                <option value="heel">Heel</option><option value="corner" data-msec="rect">Corner</option>
+              </select>
+            </div>
+          </div>
+          <div class="row">
+            <div class="fld">
+              <label for="mSurface">Pattern for</label>
+              <select id="mSurface">
+                <option value="neutral">Rolling from plate (neutral surface)</option>
+                <option value="outside">Wrap-around template on pipe OD</option>
+              </select>
+            </div>
+          </div>
+          <div class="hint">End pieces are half pieces. Identical pieces share one pattern, drawn once with its quantity.</div>
+        </fieldset>
+        </div>
+
+        <fieldset>
+          <legend>Material</legend>
+          <div class="row">
+            <div class="fld"><label for="thickness">Thickness t (mm)</label><input id="thickness" type="number" value="0.8" step="0.1" min="0"></div>
+            <div class="fld"><label for="density">Density ρ (kg/m³)</label><input id="density" type="number" value="7850" step="10"></div>
+          </div>
+          <div class="row">
+            <div class="fld"><label for="allowance">Seam / lock allowance (%)</label><input id="allowance" type="number" value="0" step="0.5"></div>
+          </div>
+        </fieldset>
+
+        <fieldset>
+          <legend>Export</legend>
+          <div class="btnrow stack">
+            <button id="btnOutputs" class="primary">Cut files for any machine</button>
+            <button id="btnDxfPattern">DXF — drawing with notes (1:1)</button>
+            <button id="btnDxfFull">DXF — pattern + plan &amp; elevation</button>
+            <button id="btnSvg">SVG — current view</button>
+            <button id="btnObj">OBJ — 3D surface</button>
+            <button id="btnStl">STL — 3D surface (binary)</button>
+            <button id="btnCsv">CSV — cutting report</button>
+            <button id="btnJson">Save job (.json)</button>
+            <button id="btnLoad">Open job (.json)</button>
+            <button id="btnPrint">Print / PDF</button>
+          </div>
+          <input id="fileLoad" type="file" accept="application/json,.json" class="sr">
+        </fieldset>
+      </div>
+      <div class="panel-foot">
+        <a href="https://www.openengtools.com" rel="noopener">← All OET tools</a>
+        <span class="dot">·</span>
+        <a id="lnkIssueFoot" href="https://github.com/Triya-Labs/Duct_Transitions/issues/new" target="_blank" rel="noopener">Report an issue</a>
+        <span class="ver" id="appVersion"></span>
+      </div>
+    </aside>
+
+    <section class="content">
+      <div class="tabs" role="tablist">
+        <button class="tab" role="tab" id="tab3d" data-view="v3d" aria-selected="false">3D model</button>
+        <button class="tab" role="tab" id="tabPattern" data-view="vpattern" aria-selected="true">Flat pattern</button>
+        <button class="tab" role="tab" id="tabViews" data-view="vviews" aria-selected="false">Plan &amp; elevation</button>
+        <button class="tab" role="tab" id="tabReport" data-view="vreport" aria-selected="false">Report</button>
+      </div>
+
+      <div class="viewhost">
+        <div class="view" id="v3d">
+          <div class="vptoolbar">
+            <span class="label">View</span>
+            <button data-cam="iso">Iso</button><button data-cam="front">Front</button>
+            <button data-cam="side">Side</button><button data-cam="top">Top</button>
+            <div class="sep"></div>
+            <button id="c3dShade" aria-pressed="true">Shaded</button>
+            <button id="c3dWire" aria-pressed="true">Wireframe</button>
+            <button id="c3dTri" aria-pressed="true">Triangulation</button>
+            <button id="c3dSeam" aria-pressed="true">Seams</button>
+            <button id="c3dGrid" aria-pressed="true">Grid</button>
+            <button id="c3dSpin" aria-pressed="false">Spin</button>
+            <div class="sep"></div>
+            <button id="c3dFit">Fit</button>
+            <div class="grow"></div>
+            <span class="label">Drag orbit · Shift-drag pan · Wheel zoom</span>
+          </div>
+          <div class="stage" id="stage3d"><canvas id="canvas3d"></canvas><div class="hud" id="hud3d"></div></div>
+        </div>
+
+        <div class="view active" id="vpattern">
+          <div class="vptoolbar">
+            <span class="label">Dimensions</span>
+            <select id="dimMode">
+              <option value="labels" selected>True-length labels</option>
+              <option value="full">Full dimensions</option>
+              <option value="none">Outline only</option>
+            </select>
+            <button id="optNumbers" aria-pressed="true">Point numbers</button>
+            <button id="optBend" aria-pressed="true">Fold lines</button>
+            <div class="sep"></div>
+            <button data-zoom="in" title="Zoom in">＋</button>
+            <button data-zoom="out" title="Zoom out">－</button>
+            <button data-zoom="fit">Fit</button>
+            <div class="grow"></div>
+            <span class="label" id="patternCaption"></span>
+          </div>
+          <div class="stage" id="stagePattern"></div>
+        </div>
+
+        <div class="view" id="vviews">
+          <div class="vptoolbar">
+            <button id="optSideView" aria-pressed="false">Side elevation</button>
+            <div class="sep"></div>
+            <button data-zoom="in" title="Zoom in">＋</button>
+            <button data-zoom="out" title="Zoom out">－</button>
+            <button data-zoom="fit">Fit</button>
+            <div class="grow"></div>
+            <span class="label" id="viewsCaption">Plan and elevation of the input geometry — dimensioned, true scale</span>
+          </div>
+          <div class="stage" id="stageViews"></div>
+        </div>
+
+        <div class="view" id="vreport">
+          <div class="report" id="reportBody"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div class="modal" id="galleryModal" role="dialog" aria-label="Geometry catalogue">
+  <div class="sheet">
+    <header>
+      <strong>Geometry catalogue</strong>
+      <span class="pill" id="galleryCount"></span>
+      <div class="spacer" style="flex:1"></div>
+      <button id="galleryClose" class="ghost">Close ✕</button>
+    </header>
+    <div class="body"><div id="galleryBody"></div></div>
+  </div>
+</div>
+
+<div class="modal" id="helpModal" role="dialog" aria-label="How it works">
+  <div class="sheet">
+    <header><strong>How it works</strong><div class="spacer" style="flex:1"></div><button id="helpClose" class="ghost">Close ✕</button></header>
+    <div class="body" id="helpBody"></div>
+  </div>
+</div>
+
+<div class="modal" id="outputsModal" role="dialog" aria-label="Cut files">
+  <div class="sheet">
+    <header><strong>Cut files</strong><div class="spacer" style="flex:1"></div><button id="outputsClose" class="ghost">Close ✕</button></header>
+    <div class="body" id="outputsBody"></div>
+  </div>
+</div>
+
+<script type="module" src="src/app.js"></script>
+</body>
+</html>

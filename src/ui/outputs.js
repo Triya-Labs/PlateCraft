@@ -10,41 +10,47 @@
  */
 
 import { evaluatePart } from '../parts/evaluate.js';
-import { CUT_METHODS, defaultCutOptions, cutFiles, gapFor } from '../output/cut.js';
+import { CUT_METHODS, defaultCutOptions, cutFiles, plainNames, gapFor } from '../output/cut.js';
 import { PAPERS, CHECK, defaultPrintOptions, templatePDF, bestPlan, correct } from '../output/print.js';
 import { nestAsync, defaultNestOptions, nestedFiles, place } from '../output/nest.js';
 import {
-  plateBOM, bomCSV, bomPDF, costOf, costGaps, defaultRates, sheetLine, tooBigLine, formatArea, formatBlank, formatThickness, formatMoney,
+  plateBOM, bomCSV, bomPDF, costOf, costGaps, defaultRates, sheetLine, templateLine, tooBigLine, formatArea, formatBlank, formatThickness, formatMoney,
 } from '../output/bom.js';
 import { KEEP, addOffcut, afterCutting, cleanOffcuts } from '../output/offcuts.js';
+import { cleanShop } from '../core/shop.js';
 import { openStore } from '../store/jobs.js';
 import { flattenRing } from '../output/flat.js';
 import { entryUnit, formatLength, formatWeight, isImperial } from '../core/units.js';
+import { RULE, flatLine, measureCSV, measureParts, measurePDF, unmeasuredLine } from '../output/measure.js';
 import { markoutPDF, planFor } from '../output/markout.js';
 import { LABEL_SHEETS, labelsPDF, partURL } from '../output/labels.js';
+import { setTextPainter } from '../export/pdf.js';
+import { textPainter } from './textPainter.js';
 import { morph } from './morph.js';
 import { downloadBlob, fileStem } from '../export/download.js';
 import { toZip } from '../export/zip.js';
 
 const STORE = 'oet.duct.outputs';
+setTextPainter(textPainter());
 
 /** Flat parts of the whole list, with part marks and quantities worked in. */
-export function collect(parts) {
-  const flats = [], plans = [], params = [];
-  let stem = 'job';
+export function collect(parts, title = '') {
+  const flats = [], plans = [], params = [], done = [];
+  let stem = title || 'job';
   parts.forEach((part, i) => {
     const r = evaluatePart(part.params);
     const mark = part.name || `P${i + 1}`;
     const fatal = r.issues.find((w) => w.level === 'error');
     if (fatal) throw new Error(`${mark}: ${fatal.text}`);
-    if (parts.length === 1) stem = part.name || fileStem(r.model);
+    if (parts.length === 1 && !title) stem = part.name || fileStem(r.model);
+    done.push({ mark, name: r.def.name(r.params), qty: part.qty || 1, result: r });
     for (const f of r.flats) {
       flats.push({ ...f, tag: r.flats.length > 1 && f.tag ? `${mark}-${f.tag}` : mark, qty: f.qty * (part.qty || 1), extra: r.params.allowance || 0 });
       params.push(r.params);
       plans.push(() => planFor(r, f));       // worked out only when asked for
     }
   });
-  return { flats, plans, params, stem: stem.replace(/[^\w.-]+/g, '_') };
+  return { flats, plans, params, parts: done, stem: stem.normalize('NFC').replace(/[^\p{L}\p{M}\p{N}_.-]+/gu, '_').replace(/^[_.]+|[_.]+$/g, '') || 'job' };
 }
 
 function load() {
@@ -96,14 +102,14 @@ const pdfButtons = (act, label) => `<div class="out-row"><button class="out-go" 
 export function mountOutputs(el, getParts, about = {}) {
   const unit = about.length || 'mm';
   const o = load();
-  el.innerHTML = '<div class="out"><section class="out-card" data-sec="cut"></section><section class="out-card" data-sec="print"></section><section class="out-card" data-sec="mark"></section><section class="out-card" data-sec="bom"></section><section class="out-card" data-sec="labels"></section></div>';
+  el.innerHTML = '<div class="out"><section class="out-card" data-sec="cut"></section><section class="out-card" data-sec="print"></section><section class="out-card" data-sec="mark"></section><section class="out-card" data-sec="bom"></section><section class="out-card" data-sec="measure"></section><section class="out-card" data-sec="labels"></section></div>';
   const cut = el.querySelector('[data-sec="cut"]');
 
   const draw = () => {
     const c = o.cut;
     const manual = CUT_METHODS.find((m) => m.id === c.method)?.manual;
     let gap = '';
-    try { gap = gapFor({ ...c, gap: null }, collect(getParts()).flats); } catch { /* shown on download */ }
+    try { gap = gapFor({ ...c, gap: null }, collect(getParts(), about.title).flats); } catch { /* shown on download */ }
     morph(cut, `<h2>Cut files</h2>
       <div class="out-grid">
         ${pick('method', 'Cutting method', CUT_METHODS.map((m) => [m.id, m.name]), c.method)}
@@ -135,7 +141,7 @@ export function mountOutputs(el, getParts, about = {}) {
   cut.addEventListener('click', (e) => {
     if (!e.target.closest('[data-act="cut"]')) return;
     run(cut, () => {
-      const { flats, stem } = collect(getParts());
+      const { flats, stem } = collect(getParts(), about.title);
       const files = cutFiles(flats, o.cut, { format: o.cut.format, separate: o.cut.separate, stem });
       if (files.length > 1) downloadBlob(toZip(files), `${stem}-cut-files.zip`, 'application/zip');
       else downloadBlob(files[0].text, files[0].name, o.cut.format === 'svg' ? 'image/svg+xml' : 'application/dxf');
@@ -152,8 +158,8 @@ export function mountOutputs(el, getParts, about = {}) {
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (!act) return;
     run(mark, () => {
-      const { flats, plans, stem } = collect(getParts());
-      const bytes = markoutPDF(flats.map((flat, i) => ({ flat, plan: plans[i]() })), {
+      const { flats, plans, params, stem } = collect(getParts(), about.title);
+      const bytes = markoutPDF(flats.map((flat, i) => ({ flat, plan: plans[i](), joints: params[i].joints })), {
         title: about.title || stem, units: { length: unit, weight: about.weight || 'kg', den: about.den || 16 }, footer: about.footer, date: new Date().toLocaleDateString(),
       }).toBytes();
       const name = `${stem}-marking-out.pdf`;
@@ -162,6 +168,7 @@ export function mountOutputs(el, getParts, about = {}) {
       return `Saved ${name}`;
     });
   });
+  mountMeasure(el.querySelector('[data-sec="measure"]'), getParts, about);
   mountLabels(el.querySelector('[data-sec="labels"]'), o, getParts, about);
   const redo = mountBOM(el.querySelector('[data-sec="bom"]'), o, getParts, about);
   cut.addEventListener('change', redo);   // the gap is shared
@@ -173,7 +180,7 @@ function mountPrint(card, o, getParts, about) {
     const c = o.print;
     let need;
     try {
-      const n = collect(getParts()).flats.reduce((s, f) => s + bestPlan(f, c).sheets, 0);
+      const n = collect(getParts(), about.title).flats.reduce((s, f) => s + bestPlan(f, c).sheets, 0);
       need = `${n} sheet${n === 1 ? '' : 's'} at this size.`;
     } catch (err) { need = err.message; }
     const fixed = c.scaleX !== 1 || c.scaleY !== 1;
@@ -212,7 +219,7 @@ function mountPrint(card, o, getParts, about) {
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (act === 'print' || act === 'print-share') {
       run(card, () => {
-        const { flats, stem } = collect(getParts());
+        const { flats, stem } = collect(getParts(), about.title);
         const { pdf, sheets } = templatePDF(flats, o.print, { title: `${stem} full-size template`, footer: about.footer });
         const name = `${stem}-full-size-${o.print.paper}.pdf`;
         if (act === 'print-share') return sharePDF(pdf.toBytes(), name);
@@ -234,6 +241,31 @@ function mountPrint(card, o, getParts, about) {
       save(o);
       draw();
     }
+  });
+}
+
+function mountMeasure(card, getParts, about) {
+  const units = { length: about.length || 'mm', weight: about.weight || 'kg', den: about.den || 16 };
+  const now = () => { const { parts, stem } = collect(getParts(), about.title); return { m: measureParts(parts), stem }; };
+  let line;
+  try {
+    const { m } = now();
+    line = m.groups.length ? `<strong>${formatArea(m.billed, units.length)} to bill, ${formatArea(m.metal, units.length)} of metal used.</strong> ${unmeasuredLine(m)} ${flatLine(m)}` : 'Nothing here takes metal, so there is nothing to bill.';
+  } catch (err) { line = err.message.replace(/[&<>]/g, ''); }
+  card.innerHTML = `<h3>Measurement sheet</h3><p>${line}</p><p class="out-hint">${RULE}</p>
+    ${pdfButtons('measure', 'Download PDF')}<div class="out-row"><button class="out-go out-second" data-act="measure-csv">Spreadsheet (CSV)</button></div><p class="out-msg" role="status"></p>`;
+  card.addEventListener('click', (e) => {
+    const act = e.target.closest('[data-act]')?.dataset.act;
+    if (!act) return;
+    run(card, () => {
+      const { m, stem } = now(), name = `${stem}-measurement.${act === 'measure-csv' ? 'csv' : 'pdf'}`;
+      const info = { title: about.title || stem, units, footer: about.footer, date: new Date().toLocaleDateString() };
+      if (act === 'measure-csv') { downloadBlob(measureCSV(m, info), name, 'text/csv'); return `Saved ${name}`; }
+      const bytes = measurePDF(m, info).toBytes();
+      if (act === 'measure-share') return sharePDF(bytes, name);
+      downloadBlob(bytes, name, 'application/pdf');
+      return `Saved ${name}`;
+    });
   });
 }
 
@@ -262,7 +294,7 @@ function mountLabels(card, o, getParts, about) {
     const act = e.target.closest('[data-act]')?.dataset.act;
     if (!act) return;
     run(card, () => {
-      const { flats, params, stem } = collect(getParts());
+      const { flats, params, stem } = collect(getParts(), about.title);
       const base = `${location.origin}${location.pathname}`;
       const { pdf, labels, uncoded } = labelsPDF(flats.map((flat, i) => ({ flat, url: partURL(base, params[i]) })), o.labels, {
         title: about.title || stem, units: { length: about.length || 'mm', weight: about.weight || 'kg', den: about.den || 16 },
@@ -279,7 +311,8 @@ function mountLabels(card, o, getParts, about) {
 function mountBOM(card, o, getParts, about) {
   const unit = about.length || 'mm', wu = about.weight || 'kg';
   const stock = (key) => o.bom.stock[key] || o.bom.stock.last || getParts()[0]?.sheet || [defaultNestOptions().length, defaultNestOptions().width];
-  let now = null, turn = 0, offcuts = [];
+  let now = null, turn = 0, offcuts = [], sheets = [];
+  const other = new Set();   // metals whose sheet size is being typed
   const store = Promise.resolve(about.store || openStore());
   /** Change the register as it is stored now, which another window may have changed. */
   const keepOffcuts = async (change) => {
@@ -294,8 +327,9 @@ function mountBOM(card, o, getParts, about) {
     now = null;
     try {
       offcuts = cleanOffcuts(await (await store).setting('offcuts', []).catch(() => []));
+      sheets = cleanShop(await (await store).setting('shop').catch(() => null)).shop.sheets;
       if (mine !== turn) return;
-      const { flats, stem } = collect(getParts());
+      const { flats, stem } = collect(getParts(), about.title);
       const bom = plateBOM(flats), nests = {};
       const gap = gapFor(o.cut, flats);
       for (const g of bom.groups) {
@@ -306,6 +340,7 @@ function mountBOM(card, o, getParts, about) {
         });
         if (mine !== turn) return;
       }
+      if (!bom.groups.length) { card.innerHTML = `<h3>Plate BOM and sheets</h3><p class="out-hint">${esc(templateLine(bom))}</p>`; return; }
       now = { bom, nests, stem };
       draw();
     } catch (err) {
@@ -328,18 +363,21 @@ function mountBOM(card, o, getParts, about) {
     morph(card, `<h2>Plate BOM and sheets</h2>
       ${bom.groups.map((g, i) => {
     const n = nests[g.key], [l, w] = stock(g.key);
+    const mine = other.has(g.key) ? '' : sheets.find((s) => Math.abs(s.length - l) < 0.5 && Math.abs(s.width - w) < 0.5)?.id || '';
     return `<div class="out-group" data-group="${i}">
         <h3>${esc(g.material)}, ${formatThickness(g.thickness, unit)}</h3>
         <div class="out-scroll" tabindex="0" role="group" aria-label="Table"><table><thead><tr><th>Tag</th><th>Qty</th><th>Blank</th><th>Area each</th><th>Total weight</th></tr></thead><tbody>
         ${g.rows.map((x) => `<tr><td>${esc(x.tag)}</td><td>${x.qty}</td><td>${formatBlank(x.l, x.w, unit)}</td><td>${formatArea(x.area, unit)}</td><td>${formatWeight(x.weightAll, wu, 2)}</td></tr>`).join('')}
         </tbody><tfoot><tr><td>Total</td><td>${g.qty}</td><td></td><td>${formatArea(g.area, unit)}</td><td>${formatWeight(g.weight, wu, 2)}</td></tr></tfoot></table></div>
-        <div class="out-grid">${len('sheetL', 'Stock sheet length', l, unit)}${len('sheetW', 'Stock sheet width', w, unit)}</div>
+        <div class="out-grid">${pick('sheet', 'Stock sheet', [...sheets.map((s) => [s.id, esc(s.name)]), ['', 'Other size']], mine)}
+        ${mine ? '' : `${len('sheetL', 'Stock sheet length', l, unit)}${len('sheetW', 'Stock sheet width', w, unit)}`}</div>
         <p><strong>${sheetLine(n, unit)}</strong></p>
         ${tooBigLine(n, unit).map((t) => `<p class="out-msg bad">${esc(t)}</p>`).join('')}
         ${n.sheets.slice(0, 6).map(picture).join('')}
         ${n.sheets.length > 6 ? `<p class="out-hint">The PDF shows all ${n.sheets.length} sheets.</p>` : ''}
       </div>`;
   }).join('')}
+      ${templateLine(bom) ? `<p>${esc(templateLine(bom))}</p>` : ''}
       ${len('margin', 'Clear edge round the sheet', o.bom.margin, unit)}
       ${tick('grain', 'Keep parts in line with the sheet (brushed or patterned metal)', o.bom.grain)}
       <details class="out-more" data-role="offcuts"><summary>Offcuts on this device: ${offcuts.length}</summary>
@@ -414,10 +452,15 @@ function mountBOM(card, o, getParts, about) {
       draw();
       return;
     }
-    if (key === 'sheetL' || key === 'sheetW') {
+    if (key === 'sheet' || key === 'sheetL' || key === 'sheetW') {
       const g = now.bom.groups[e.target.closest('[data-group]').dataset.group];
-      const size = stock(g.key).slice();
-      if (v > 0) size[key === 'sheetL' ? 0 : 1] = v;
+      let size = stock(g.key).slice();
+      if (key === 'sheet') {
+        const s = sheets.find((x) => x.id === v);
+        if (!s) { other.add(g.key); draw(); return; }
+        other.delete(g.key);
+        size = [s.length, s.width];
+      } else if (v > 0) size[key === 'sheetL' ? 0 : 1] = v;
       o.bom.stock[g.key] = size;
       o.bom.stock.last = size;            // the next new material starts from here
     } else if (key) o.bom[key] = v ?? 0;
@@ -436,7 +479,8 @@ function mountBOM(card, o, getParts, about) {
       const info = { title: about.title || stem, currency: o.bom.rates.currency, unit, weightUnit: wu, footer: about.footer, date: new Date().toLocaleDateString() };
       if (act === 'csv') { downloadBlob(bomCSV(bom, nests, cost, info), `${stem}-plate-bom.csv`, 'text/csv'); return `Saved ${stem}-plate-bom.csv`; }
       if (act === 'nest') {
-        const all = bom.groups.flatMap((g) => nestedFiles(nests[g.key], o.cut, { format: o.cut.format, stem: `${stem}-t${String(g.thickness).replace('.', 'p')}mm${bom.groups.filter((x) => x.thickness === g.thickness).length > 1 ? `-${g.material.replace(/[^\w]+/g, '_')}` : ''}` }));
+        const metals = plainNames(bom.groups.map((g) => g.material));
+        const all = bom.groups.flatMap((g, i) => nestedFiles(nests[g.key], o.cut, { format: o.cut.format, stem: `${stem}-t${String(g.thickness).replace('.', 'p')}mm${bom.groups.filter((x) => x.thickness === g.thickness).length > 1 ? `-${metals[i]}` : ''}` }));
         if (!all.length) throw new Error('No part fits its sheet, so there is nothing to nest.');
         if (all.length > 1) downloadBlob(toZip(all), `${stem}-nested-sheets.zip`, 'application/zip');
         else downloadBlob(all[0].text, all[0].name, o.cut.format === 'svg' ? 'image/svg+xml' : 'application/dxf');

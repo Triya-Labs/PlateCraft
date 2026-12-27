@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 
 import {
-  GAUGE_SYSTEMS, gaugeThickness, gaugeList, gaugeOf, defaultShop, cleanShop, sheetsThatFit,
+  GAUGE_SYSTEMS, gaugeThickness, gaugeList, gaugeOf, defaultShop, cleanShop, sheetsThatFit, ductThickness,
 } from '../src/core/shop.js';
 import { evaluatePart } from '../src/parts/evaluate.js';
 import { cleanParams } from '../src/core/params.js';
@@ -69,4 +69,36 @@ test('the metal chosen for a part reaches its blanks', () => {
   assert.equal(p.material, 'Stainless 304');
   assert.ok(evaluatePart(p).flats.every((f) => f.material === 'Stainless 304'));
   assert.ok(!('material' in cleanParams(defaultParams())));
+});
+
+test('duct thickness comes only from the rows a shop entered', () => {
+  assert.deepEqual(defaultShop().ducts, [], 'no values are supplied');
+  assert.equal(ductThickness([], { shape: 'rect', size: 300, pressure: 250 }), null);
+  // Made-up numbers, chosen to tell the rows apart.
+  const row = (id, shape, size, pressure, thickness, material = '') => ({ id, shape, material, size, pressure, thickness });
+  const raw = [
+    row('a', 'rect', 1000, 500, 3), row('b', 'rect', 500, 500, 1), row('c', 'rect', 500, 1000, 2),
+    row('d', 'rect', 500, -500, 4), row('e', 'rect', 1000, 500, 5, 'Aluminium'), row('f', 'round', 500, 500, 6),
+  ];
+  const { shop, problems } = cleanShop(JSON.parse(JSON.stringify({ ducts: raw })));
+  assert.deepEqual(problems, []);
+  assert.deepEqual(shop.ducts, raw);
+  const pick = (size, pressure, o = {}) => ductThickness(shop.ducts, { shape: 'rect', size, pressure, ...o })?.id ?? null;
+  assert.equal(pick(500, 500), 'b', 'the limits themselves are covered');
+  assert.equal(pick(500.1, 500), 'a');
+  assert.equal(pick(400, 501), 'c');
+  assert.equal(pick(1000.1, 100), null, 'too large for every row');
+  assert.equal(pick(600, 501), null, 'too much pressure for every row');
+  assert.equal(pick(400, -500), 'd');
+  assert.equal(pick(600, -100), null, 'a pressure row does not cover suction');
+  assert.equal(pick(400, 100, { material: 'Aluminium' }), 'e', 'the metal has its own row');
+  assert.equal(pick(400, 100, { material: 'Copper' }), 'b');
+  assert.equal(pick(400, 100, { shape: 'round' }), 'f');
+  assert.equal(pick(NaN, 100), null);
+  assert.equal(pick(400, undefined), null);
+
+  const bad = cleanShop({ ducts: [row('x', 'oval', 1, 1, 1), row('y', 'rect', 100, 0, 1), row('z', 'rect', 100, 5, '1'), row('b', 'rect', 100, 5, 1), row('b', 'rect', 200, 5, 1)] });
+  assert.equal(bad.problems.length, 4);
+  assert.match(bad.problems[0], /row 1/);
+  assert.deepEqual(bad.shop.ducts.map((r) => r.id), ['b']);
 });

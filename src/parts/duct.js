@@ -6,7 +6,7 @@
 import { buildDuct, DUCT } from '../core/shapes/tubes.js';
 import { TUBE_SPLITS } from '../core/flat/panels.js';
 import { size, choice, heading, SIZE_REF } from './fields.js';
-import { flatPart, metalTab, joints, card, SHEET } from './shared.js';
+import { measureBox, flatPart, metalTab, joints, card, SHEET } from './shared.js';
 
 export const duct = {
   ...flatPart,
@@ -15,6 +15,7 @@ export const duct = {
   family: 'duct',
   keywords: ['rectangular', 'square', 'hvac', 'casing', 'chute', 'box section', 'trunking'],
   defaults: DUCT,
+  measure: ({ data: d, params }) => measureBox(params, [[d.w, d.h], [d.w, d.h]], d.length),
   choices: { sizeRef: ['id', 'mean', 'od'], split: ['one', 'halves', 'cover', 'panels'] },
   required: ['w', 'h', 'length'],
   presets: [

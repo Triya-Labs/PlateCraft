@@ -140,6 +140,14 @@ function markable(flat) {
   });
 }
 
+/** Centre and radius of a hole made only of arcs about one centre. */
+function roundHole(hole) {
+  const arcs = hole.map((p, i) => bulgeArc(p, hole[(i + 1) % hole.length], p[2]));
+  const [a] = arcs;
+  if (!a || arcs.some((x) => !x || Math.abs(x.r - a.r) > 1e-3 || dist2(x.centre, a.centre) > 1e-3)) return null;
+  return { centre: a.centre, r: a.r };
+}
+
 /**
  * Plan for any flat part: numbered lines from a baseline where it has them,
  * otherwise its corners by square and tape, then its arcs, holes and folds.
@@ -200,6 +208,38 @@ export function planFlat(model, flat) {
     });
   });
   flat.holes.forEach((hole, h) => {
+    const round = roundHole(hole);
+    if (round) {
+      const id = `h${h}`;
+      points[id] = { p: round.centre, label: '', name: '' };
+      steps.push({
+        text: `Hole ${h + 1}: mark its centre and draw the circle`,
+        lengths: [...from(round.centre), ['Radius', round.r]], add: [id], lines: [], circles: [[id, round.r]],
+      });
+      return;
+    }
+    if (hole.some((p) => p[2])) {
+      const id = (i) => `o${h}_${i % hole.length}`;
+      hole.forEach((p, i) => {
+        points[id(i)] = { p: p.slice(0, 2), label: '', name: '' };
+        const straight = i > 0 && !hole[i - 1][2];
+        steps.push({
+          text: `Hole ${h + 1}, mark ${i + 1} of ${hole.length}`, lengths: from(p), add: [id(i)],
+          lines: [...(straight ? [[id(i - 1), id(i)]] : []), ...(i === hole.length - 1 && !p[2] ? [[id(i), id(0)]] : [])],
+        });
+      });
+      hole.forEach((p, i) => {
+        const arc = bulgeArc(p, hole[(i + 1) % hole.length], p[2]);
+        if (!arc) return;
+        const c = `oc${h}_${i}`;
+        points[c] = { p: arc.centre, label: '', name: '' };
+        steps.push({
+          text: `Hole ${h + 1}: mark the centre and swing an arc from mark ${i + 1} to mark ${((i + 1) % hole.length) + 1}`,
+          lengths: [...from(arc.centre), ['Radius', arc.r]], add: [c], arcs: [[c, id(i)], [c, id(i + 1)]], lines: [],
+        });
+      });
+      return;
+    }
     // A curved hole has hundreds of points on the pattern: enough to draw it by hand is 24.
     const every = Math.max(1, Math.round(hole.length / 24));
     const ids = hole.map((_, i) => i).filter((i) => i % every === 0).map((i) => {

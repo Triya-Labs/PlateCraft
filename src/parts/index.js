@@ -16,11 +16,20 @@ import { duct } from './duct.js';
 import { elbow, squareElbow } from './elbow.js';
 import { offset } from './offset.js';
 import { hopper } from './hopper.js';
+import { stack } from './stack.js';
+import { ovalElbow } from './ovalElbow.js';
+import { ovalTee } from './ovalTee.js';
+import { ypiece } from './ypiece.js';
+import { courses, taperBend, dome, cladding, flight } from './revolve.js';
+import { reducingElbow, rectY, polyRound, plate } from './walls.js';
+import { tap, coneTap, pipeCone, node } from './taps.js';
 import { profile } from './profile.js';
 import { tray } from './tray.js';
 
 /** @type {Record<string, any>[]} */
-export const PARTS = [transition, miter, cylinder, cone, branch, duct, elbow, squareElbow, offset, hopper, profile, tray];
+export const PARTS = [transition, miter, cylinder, cone, branch, duct, elbow, squareElbow, offset, hopper, profile, tray,
+  tap, ypiece, coneTap, pipeCone, node, reducingElbow, rectY, polyRound, courses, taperBend, dome, cladding, flight, plate,
+  stack, ovalElbow, ovalTee];
 
 const BY_ID = new Map(PARTS.map((d) => [d.id, d]));
 

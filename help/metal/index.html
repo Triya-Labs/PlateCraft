@@ -15,16 +15,17 @@
 <div class="frame">
 <details class="menu" open><summary>Contents and search</summary><div class="menu-in">
 <div class="find"><label for="q">Search the help</label><input id="q" type="search" autocomplete="off" placeholder="Kerf, seam, cone…"><div id="hits" role="status"></div></div>
-<nav aria-label="Help pages"><h2>Getting started</h2><ul><li><a href="../">Start here</a></li><li><a href="../first-part/">Your first part</a></li></ul><h2>Making a part</h2><ul><li><a href="../shapes/">Find a shape</a></li><li><a href="../sizes/">Sizes and position</a></li><li><a href="../metal/" aria-current="page">Metal and seams</a></li></ul><h2>Onto the metal</h2><ul><li><a href="../marking-out/">Marking out</a></li><li><a href="../cut-files/">Cut files</a></li><li><a href="../printing/">Full-size printing</a></li><li><a href="../plate-list/">Plate list and sheets</a></li></ul><h2>Shapes in detail</h2><ul><li><a href="../rolled/">Cylinders and cones</a></li><li><a href="../transitions/">Transitions</a></li><li><a href="../miter-bends/">Miter bends</a></li><li><a href="../ducts/">Ducts and elbows</a></li><li><a href="../hoppers/">Hoppers</a></li><li><a href="../branches/">Pipe branches</a></li></ul><h2>Good to know</h2><ul><li><a href="../units/">Units and looks</a></li><li><a href="../accuracy/">Accuracy and checks</a></li><li><a href="../offline/">Install and offline</a></li><li><a href="../problems/">Problems and fixes</a></li><li><a href="../words/">Words</a></li></ul></nav></div></details>
+<nav aria-label="Help pages"><h2>Getting started</h2><ul><li><a href="../">Start here</a></li><li><a href="../first-part/">Your first part</a></li></ul><h2>Making a part</h2><ul><li><a href="../shapes/">Find a shape</a></li><li><a href="../sizes/">Sizes and position</a></li><li><a href="../metal/" aria-current="page">Metal and seams</a></li><li><a href="../joints/">Joints and allowances</a></li></ul><h2>Onto the metal</h2><ul><li><a href="../jobs/">Jobs</a></li><li><a href="../marking-out/">Marking out</a></li><li><a href="../cut-files/">Cut files</a></li><li><a href="../printing/">Full-size printing</a></li><li><a href="../plate-list/">Plate list and sheets</a></li></ul><h2>Shapes in detail</h2><ul><li><a href="../rolled/">Cylinders and cones</a></li><li><a href="../transitions/">Transitions</a></li><li><a href="../miter-bends/">Miter bends</a></li><li><a href="../ducts/">Ducts and elbows</a></li><li><a href="../hoppers/">Hoppers</a></li><li><a href="../branches/">Pipe branches</a></li><li><a href="../folded/">Profiles and trays</a></li></ul><h2>Good to know</h2><ul><li><a href="../shop-tables/">Shop tables</a></li><li><a href="../units/">Units and looks</a></li><li><a href="../accuracy/">Accuracy and checks</a></li><li><a href="../offline/">Install and offline</a></li><li><a href="../problems/">Problems and fixes</a></li><li><a href="../words/">Words</a></li></ul></nav></div></details>
 <main id="main"><h1>Metal, seams and round ends</h1><p class="lead">These settings change the blank as well as the weight, so set them before you mark out.</p>
 <h2 id="thickness-and-material">Thickness and material</h2>
-<p>Pick a material and a thickness on the <b>Metal</b> tab. For any other metal, type its density. Go by the measured thickness, not the gauge number, because the same gauge is a different thickness in different metals and countries.</p>
+<p>Pick a metal on the <b>Metal</b> tab, then type its thickness or choose a gauge. Go by the measured thickness if you can, because the same gauge is a different thickness in different metals and countries.</p>
+<p>For a metal that is not listed, type its density, or add it to your <a href="../shop-tables/">shop tables</a>.</p>
 
 <h2 id="bends">Bends</h2>
-<p>Metal stretches round a bend, so a folded part needs a slightly shorter blank than its sharp-corner sizes suggest. Two settings on the Metal tab control this:</p>
+<p>Metal stretches round a bend, so a folded part needs a slightly shorter blank than its sharp-corner sizes suggest. Two settings under <b>Bends</b> on the <b>Joints</b> tab control this. They show only on parts with bends:</p>
 <figure><div class="scroll"><svg class="fig" viewBox="0 0 390 184" style="--w:390px" role="img" aria-label="A cut through a bent sheet showing the inside radius and the line that keeps its length"><path class="metal" d="M90 130L170 130A40 40 0 0 0 210 90V20H250V90A80 80 0 0 1 170 170H90Z"/><path class="dash" d="M90 147.6L170 147.6A57.6 57.6 0 0 0 227.6 90V20"/><circle class="dot" cx="170" cy="90" r="3"/><path class="dm" d="M170 90L198.3 118.3"/><text x="162" y="86" text-anchor="end">Inside radius</text><text x="262" y="60" text-anchor="start">Keeps its length</text><path class="dm" d="M258 55L227.6 55"/></svg></div><figcaption>The dashed line keeps its length when the metal bends. The K-factor says how deep it lies.</figcaption></figure>
 <ul>
-  <li><b>Inside bend radius</b> is the radius your punch leaves. 0 means the same as the thickness.</li>
+  <li><b>Inside radius</b> is the radius your punch leaves. It starts as <b>Same as metal</b>, meaning equal to the thickness. Type 0 to go back to that.</li>
   <li><b>K-factor</b> starts at 0.44, a common value for mild steel. Yours depends on the metal, punch and die.</li>
 </ul>
 <p>These settings affect sharp corners that are folded, such as those of a rectangular miter bend. They do not affect rolled parts.</p>
@@ -44,7 +45,7 @@
 
 <h2 id="seams">Seams</h2>
 <p>On the <b>Seam</b> tab, choose how many pieces to make and where the first seam goes. On a square to round, put the seam in the middle of a flat side. It is easier to weld there than on a corner.</p>
-<p><b>Seam allowance</b> on the Metal tab adds a percentage to the weight only. It does not add metal to the pattern.</p>
+<p>To add metal for a lap, lock or flange, use the <a href="../joints/">Joints tab</a>. <b>Extra weight for waste</b> on the Metal tab adds a percentage to the weight only and does not change the pattern.</p>
 
 <h2 id="round-ends-rolled-or-faceted">Round ends: rolled or faceted</h2>
 <figure><div class="scroll"><svg class="fig" viewBox="0 0 370 198" style="--w:370px" role="img" aria-label="A smooth circle beside one made from straight facets"><circle class="metal" cx="90" cy="90" r="74"/><text x="90" y="188" text-anchor="middle">Rolled</text><circle class="dash" cx="280" cy="90" r="74"/><path class="metal" d="M348.4 118.3L308.3 158.4L251.7 158.4L211.6 118.3L211.6 61.7L251.7 21.6L308.3 21.6L348.4 61.7Z"/><text x="280" y="188" text-anchor="middle">Straight facets</text></svg></div><figcaption>Rolled follows the true circle. Straight facets cut the corners, so the edge is shorter.</figcaption></figure>
@@ -56,7 +57,7 @@
 
 <h2 id="lines-round-a-full-circle">Lines round a full circle</h2>
 <p>This sets how many marking lines a round end gets. 16 suits most work. More lines give a smoother curve and take longer to mark.</p>
-<div class="turn"><a href="../sizes/"><small>Back</small>Sizes and position</a><a class="next" href="../marking-out/"><small>Next</small>Marking out</a></div>
+<div class="turn"><a href="../sizes/"><small>Back</small>Sizes and position</a><a class="next" href="../joints/"><small>Next</small>Joints and allowances</a></div>
 </main><aside class="toc"><p>On this page</p><ul><li><a href="#thickness-and-material">Thickness and material</a></li><li><a href="#bends">Bends</a></li><li><a href="#your-sheet">Your sheet</a></li><li><a href="#seams">Seams</a></li><li><a href="#round-ends-rolled-or-faceted">Round ends: rolled or faceted</a></li><li><a href="#lines-round-a-full-circle">Lines round a full circle</a></li></ul></aside>
 </div>
 </body>

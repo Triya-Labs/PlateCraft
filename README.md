@@ -1,12 +1,13 @@
 # PlateCraft
 
 **Flat patterns, marking-out steps and cut files for sheet and plate** in a free web app that keeps working
-offline. Today it makes duct and pipe transitions, reducers, cones and miter bends.
+offline. It makes duct and pipe transitions, reducers, miter bends, straight ducts, elbows, offsets, hoppers,
+cylinder shells, cones, pipe branches, bent profiles, trays, boxes and lids.
 
 Pick a shape, tap a size on the drawing and type yours. The 3D part, the true-scale pattern and the weight
 update as you type. Then mark it out by hand one step at a time, or save a cut file for the machine.
 
-No build step. No runtime dependencies. Nothing leaves the browser.
+No account and no runtime dependencies. Your jobs stay on your device.
 
 ![Geometry catalogue](assets/reference/duct-geometries.png)
 
@@ -142,10 +143,10 @@ Cloudflare Web Analytics for the site, add `https://static.cloudflareinsights.co
 
 ## Links and feedback
 
-The OET mark and the house button go to [www.openengtools.com](https://www.openengtools.com); the panel
-footer has the same link. The **(!)** button in the header — and *Report an issue* in the panel footer and
-the help dialog — opens a new GitHub issue pre-filled with the app version, the browser and a link that
-reopens the exact job, so a report can be reproduced in one click.
+**Home** in the top bar goes to [openengtools.com](https://openengtools.com). **Report issue** opens a new
+GitHub issue pre-filled with the app version, the browser and a link that reopens the exact part, so a report
+can be reproduced in one click. Read it before you send it: the link carries the sizes you typed, and issues
+are public. The repository is linked in Settings.
 
 ## Testing
 
@@ -207,6 +208,18 @@ cutting and labour the BOM also gives a cost. It saves as a PDF or a spreadsheet
 The BOM can fill the offcuts you have before it opens new sheets. When a job is
 cut, one button takes the used offcuts off the list and adds the leftover strips
 that are long enough to keep. The list stays on the device.
+
+## Languages on printed sheets
+
+Part names, tags and job titles print in any script, Hindi, Chinese and Japanese
+included, using the device's own fonts. Cut file names and DXF text keep to plain
+letters, because many machine controls refuse any others.
+
+## Measurement sheet
+
+For billing finished work: the average outside perimeter of the two ends × the
+centre-line length, beside the metal really used, totalled by metal and
+thickness. As a PDF to sign or a spreadsheet.
 
 ## Piece labels
 

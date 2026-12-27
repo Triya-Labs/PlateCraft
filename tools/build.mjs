@@ -50,7 +50,7 @@ for (const f of walk(out)) {
   if (rel === 'sw.js') continue;
   hash.update(rel).update('\0').update(readFileSync(f));
 }
-const stamp = `oet-duct-${version}-${hash.digest('hex').slice(0, 10)}`;
+const stamp = `platecraft-${version}-${hash.digest('hex').slice(0, 10)}`;
 
 const swPath = join(out, 'sw.js');
 const sw = readFileSync(swPath, 'utf8');

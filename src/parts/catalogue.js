@@ -17,8 +17,10 @@ export const FAMILIES = [
   { id: 'duct', name: 'Ducts and elbows', words: 'hvac rectangular ventilation casing chute' },
   { id: 'hopper', name: 'Hoppers', words: 'bulk handling dust collection farming silo bin' },
   { id: 'folded', name: 'Folded profiles and trays', words: 'press brake sheet metal bracket enclosure cabinet roofing' },
-  { id: 'junction', name: 'Pipe branches', words: 'pipe piping process structure handrail exhaust' },
+  { id: 'junction', name: 'Branches and Y-pieces', words: 'pipe piping process structure handrail exhaust' },
   { id: 'cone', name: 'Cones and round work', words: 'silo tank funnel cyclone reducer pipe' },
+  { id: 'cladding', name: 'Insulation cladding', words: 'lagging jacket insulation pipe plant marine hvac' },
+  { id: 'plate', name: 'Flanges and plates', words: 'flat plate cnc plasma laser structure bracket' },
   { id: 'oval', name: 'Oval and ellipse', words: 'spiral duct exhaust tank' },
 ];
 

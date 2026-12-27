@@ -67,6 +67,8 @@ export class Mesh {
 /** Triangles of a simple anticlockwise polygon, as index triples. */
 export function earClip(pts) {
   const area2 = (a, b, c) => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+  // An outline bridged to a hole passes the same spot twice; that must not block an ear.
+  const same = (p, q) => Math.abs(p[0] - q[0]) < 1e-9 && Math.abs(p[1] - q[1]) < 1e-9;
   const idx = pts.map((_, i) => i);
   const out = [];
   let guard = pts.length * pts.length;
@@ -76,7 +78,7 @@ export function earClip(pts) {
       const [a, b, c] = [idx[(i - 1 + idx.length) % idx.length], idx[i], idx[(i + 1) % idx.length]];
       const A = area2(pts[a], pts[b], pts[c]);
       if (A < -1e-9) continue;
-      const blocked = A > 1e-9 && idx.some((j) => j !== a && j !== b && j !== c
+      const blocked = A > 1e-9 && idx.some((j) => j !== a && j !== b && j !== c && ![a, b, c].some((k) => same(pts[j], pts[k]))
         && area2(pts[a], pts[b], pts[j]) >= -1e-9 && area2(pts[b], pts[c], pts[j]) >= -1e-9 && area2(pts[c], pts[a], pts[j]) >= -1e-9);
       if (blocked) continue;
       if (A > 1e-9) out.push([a, b, c]);

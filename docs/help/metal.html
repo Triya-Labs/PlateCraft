@@ -5,13 +5,14 @@ order: 5
 lead: These settings change the blank as well as the weight, so set them before you mark out.
 
 <h2>Thickness and material</h2>
-<p>Pick a material and a thickness on the <b>Metal</b> tab. For any other metal, type its density. Go by the measured thickness, not the gauge number, because the same gauge is a different thickness in different metals and countries.</p>
+<p>Pick a metal on the <b>Metal</b> tab, then type its thickness or choose a gauge. Go by the measured thickness if you can, because the same gauge is a different thickness in different metals and countries.</p>
+<p>For a metal that is not listed, type its density, or add it to your <a href="../shop-tables/">shop tables</a>.</p>
 
 <h2>Bends</h2>
-<p>Metal stretches round a bend, so a folded part needs a slightly shorter blank than its sharp-corner sizes suggest. Two settings on the Metal tab control this:</p>
+<p>Metal stretches round a bend, so a folded part needs a slightly shorter blank than its sharp-corner sizes suggest. Two settings under <b>Bends</b> on the <b>Joints</b> tab control this. They show only on parts with bends:</p>
 {{fig bend | A cut through a bent sheet showing the inside radius and the line that keeps its length | The dashed line keeps its length when the metal bends. The K-factor says how deep it lies.}}
 <ul>
-  <li><b>Inside bend radius</b> is the radius your punch leaves. 0 means the same as the thickness.</li>
+  <li><b>Inside radius</b> is the radius your punch leaves. It starts as <b>Same as metal</b>, meaning equal to the thickness. Type 0 to go back to that.</li>
   <li><b>K-factor</b> starts at 0.44, a common value for mild steel. Yours depends on the metal, punch and die.</li>
 </ul>
 <p>These settings affect sharp corners that are folded, such as those of a rectangular miter bend. They do not affect rolled parts.</p>
@@ -31,7 +32,7 @@ lead: These settings change the blank as well as the weight, so set them before 
 
 <h2>Seams</h2>
 <p>On the <b>Seam</b> tab, choose how many pieces to make and where the first seam goes. On a square to round, put the seam in the middle of a flat side. It is easier to weld there than on a corner.</p>
-<p><b>Seam allowance</b> on the Metal tab adds a percentage to the weight only. It does not add metal to the pattern.</p>
+<p>To add metal for a lap, lock or flange, use the <a href="../joints/">Joints tab</a>. <b>Extra weight for waste</b> on the Metal tab adds a percentage to the weight only and does not change the pattern.</p>
 
 <h2>Round ends: rolled or faceted</h2>
 {{fig roundends | A smooth circle beside one made from straight facets | Rolled follows the true circle. Straight facets cut the corners, so the edge is shorter.}}

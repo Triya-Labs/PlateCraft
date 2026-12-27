@@ -133,7 +133,9 @@ The surface is built with sharp corners at mid-thickness. A real bend of angle `
 `K` is shorter by `2·tan(β/2)·(r + t/2) − β·(r + K·t)`. That strip is taken out along each fold between square
 corners, which moves everything beyond the fold and leaves the flat faces their true size. Folds that touch a
 rolled curve are left alone, because the curve already has its full arc length. Radius 0 means `r = t`; `K`
-defaults to 0.44 and should come from the shop's own test bend. A seam on a corner is not a bend.
+defaults to 0.44 and should come from the shop's own test bend. A seam on a corner is not a
+bend: the two plates are cut square and touch along the inside corner line, so each stops `(t/2)·tan(β/2)` short of the
+mid-thickness corner.
 
 ## 7. Miter bends
 

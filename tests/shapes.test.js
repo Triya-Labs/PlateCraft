@@ -278,8 +278,8 @@ test('a rolled branch pattern lies on the main pipe, on the correct hand', () =>
     const [f] = good(branch(p));
     const { e, d } = axes(p.angle), r = p.branch / 2;
     for (const [x, y] of run(f, 'joint1')) {
-      // Free end at the bottom, outside face up: moving right goes clockwise from the heel seam.
-      const a = Math.PI - x / r, l = p.reach - y;
+      // Free end at the bottom, outside face up: moving right goes clockwise from the seam, on the longest side.
+      const a = (p.angle > 90 ? 0 : Math.PI) - x / r, l = p.reach - y;
       const q = [0, 1, 2].map((i) => e[i] * r * Math.cos(a) + d[i] * l + (i === 1 ? r * Math.sin(a) + p.offset : 0));
       close(Math.hypot(q[1], q[2]), p.main / 2, 1e-3, `angle ${p.angle}`);
       assert.ok(q[2] > -1e-3);
@@ -543,5 +543,19 @@ test('the preview of a fitting with cheeks covers all of its metal', () => {
     const { model } = evaluatePart({ ...presetParams(id), thickness: 0.01, bend: { radius: 0.01, k: 0.5 }, joints: undefined });
     const shown = model.tris.reduce((s, t) => s + t.area, 0) / 1e6;
     close(shown, model.metrics.areaM2, model.metrics.areaM2 * 0.01, id);
+  }
+});
+
+test('the branch seam is on the side it names, whichever way the branch leans', () => {
+  for (const angle of [60, 120]) for (const [seam, pick] of [['heel', Math.max], ['crotch', Math.min]]) {
+    const base = presetParams('branch-90');
+    const { flats } = evaluatePart({ ...base, branch: { ...base.branch, angle, reach: 600, seam } });
+    const f = flats.find((q) => q.name === 'Branch');
+    const at = f.outline.map((p) => p[0]), left = Math.min(...at);
+    const lengths = new Map();
+    for (const [x, y] of f.outline) { const k = Math.round((x - left) * 100); lengths.set(k, [...(lengths.get(k) || []), y]); }
+    const spans = [...lengths.values()].filter((ys) => ys.length > 1).map((ys) => Math.max(...ys) - Math.min(...ys));
+    const edge = lengths.get(0);
+    assert.ok(Math.abs(Math.max(...edge) - Math.min(...edge) - pick(...spans)) < 0.05, `${seam} at ${angle}`);
   }
 });

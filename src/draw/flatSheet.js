@@ -167,7 +167,7 @@ function titleBlock(sheet, flats, fmt, title, total, h, nNotes) {
   const area = flats.reduce((s, f) => s + f.area * f.qty, 0);
   const f0 = flats[0];
   const rows = [
-    ['PROJECT', 'OET - OPEN ENGINEERING TOOLS'],
+    ['MADE WITH', 'PLATECRAFT - OPENENGTOOLS.COM'],
     ['DRAWING', 'FLAT PATTERN DEVELOPMENT'],
     ...(title ? [['PART', title.toUpperCase()]] : []),
     ...(f0 ? [['MATERIAL', `${f0.material ? `${f0.material.toUpperCase()}   ` : ''}t = ${thicknessText(f0.thickness, fmt)}   rho = ${f0.density} kg/m3`]] : []),

@@ -66,3 +66,12 @@ test('a part too detailed for a code still gets its label', () => {
   const out = labelsPDF([{ flat: { ...flat, tag: 'P9' }, url: 'x'.repeat(4000) }]);
   assert.deepEqual(out.uncoded, ['P9']); assert.equal(out.labels, flat.qty);
 });
+
+test('a paper template is labelled as one, with no plate weight', () => {
+  const flats = evaluatePart(defaultParams()).flats.map((f, i) => ({ ...f, tag: `T${i}`, qty: 1 }));
+  const shown = (template) => text(labelsPDF(flats.map((flat) => ({ flat: { ...flat, template }, url: 'https://e.org/#j=a' }))).pdf);
+  const hex = (s) => Buffer.from(s, 'latin1').toString('hex');
+  assert.ok(shown(true).toLowerCase().includes(hex('Paper template, not plate')));
+  assert.ok(!shown(true).toLowerCase().includes(hex(' kg')));
+  assert.ok(shown(false).toLowerCase().includes(hex(' kg')));
+});

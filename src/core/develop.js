@@ -11,10 +11,10 @@
  * @module core/develop
  */
 
-import { dist3, dist2, triArea } from './vec.js';
+import { dist3, dist2, triArea, sub, cross, dot, norm3 } from './vec.js';
 import { seamCuts, foldAcross, FLAT_FOLD_DEG } from './model.js';
 import { STATION_NAMES, normalizeShape } from './profiles.js';
-import { bendDeduction, bendOf } from './bend.js';
+import { bendDeduction, bendOf, weldGap } from './bend.js';
 
 /**
  * Intersection of circles (u, du) and (v, dv), picking the solution on the
@@ -163,7 +163,7 @@ export function developPiece(model, start, span, pi, nPieces) {
     closed: nPieces === 1,
     ok: res.ok && baseIdx.every((i) => res.dev[i]) && topIdx.every((i) => res.dev[i]),
   };
-  if (piece.ok) { orientPiece(piece); bendCorners(piece, model); }
+  if (piece.ok) { orientPiece(piece); bendCorners(piece, model); weldCorners(piece, model); }
   piece.outline = pieceOutline(piece);
   piece.bounds = boundsOf(piece.outline);
   piece.selfOverlap = piece.ok ? polylineSelfIntersects(piece.outline) : false;
@@ -285,6 +285,53 @@ function bendCorners(piece, model) {
       ends.push([dev[i][0] + s[0] + e[0] * m, dev[i][1] + s[1] + e[1] * m]);
     }
     if (ends.length) out[i] = [ends.reduce((q, p) => q + p[0], 0) / ends.length, ends.reduce((q, p) => q + p[1], 0) / ends.length];
+  }
+  piece.dev = out;
+}
+
+/**
+ * Where a seam runs along a square corner, two plates meet there with no bend.
+ * Cut square, they touch along the inside corner line, so each stops short of
+ * the mid-thickness corner by the same amount all along the seam.
+ */
+function weldCorners(piece, model) {
+  const { t } = bendOf(model.params);
+  if (!(t > 0)) return;
+  const { M, verts } = model;
+  const { baseIdx, topIdx, dev, lverts } = piece;
+  const normal = (p) => norm3(cross(sub(p[1], p[0]), sub(p[2], p[0])));
+  /** The first real triangle of the body on one side of ring position `r`. */
+  const wallBeside = (r, way) => {
+    for (let i = 0; i < M; i++) {
+      const q = model.quads[(r + (way > 0 ? i : -1 - i) + 2 * M) % M];
+      const [a0, a1, b0, b1] = [q.a0, q.a1, q.b0, q.b1].map((v) => verts[v]);
+      const pair = q.forward ? [[a0, b1, b0], [a0, a1, b1]] : [[a0, a1, b0], [a1, b1, b0]];
+      for (const p of way > 0 ? pair : pair.slice().reverse()) if (triArea(...p) >= 1e-9) return normal(p);
+    }
+    return null;
+  };
+  const out = dev.slice();
+  for (const [s, step, r] of [[0, 1, piece.startRing], [piece.span, -1, piece.endRing]]) {
+    if (onCurve(model.baseShape, model.regions[r]) || onCurve(model.topShape, model.regions[r])) continue;
+    const [n1, n2] = [wallBeside(r, 1), wallBeside(r, -1)];
+    if (!n1 || !n2) continue;
+    const angle = Math.acos(Math.max(-1, Math.min(1, dot(n1, n2))));
+    if ((angle * 180) / Math.PI <= FLAT_FOLD_DEG) continue;
+    const gap = weldGap(angle, t / 2);
+    const [p, q] = [dev[baseIdx[s]], dev[topIdx[s]]], L = dist2(p, q);
+    if (L < 1e-9) continue;
+    const u = [(q[0] - p[0]) / L, (q[1] - p[1]) / L];
+    for (const run of [baseIdx, topIdx]) {
+      let j = s;
+      while (j >= 0 && j <= piece.span && dist3(lverts[run[j]], lverts[run[s]]) < 1e-7) j += step;
+      if (j < 0 || j > piece.span) continue;
+      // Along the cut edge, to the line that lies `gap` in from the seam.
+      const c = dev[run[s]], e = dev[run[j]], len = dist2(c, e), d = [(e[0] - c[0]) / len, (e[1] - c[1]) / len];
+      const across = Math.abs(u[0] * d[1] - u[1] * d[0]);
+      if (across < 1e-6) continue;
+      const m = gap / across;
+      out[run[s]] = [c[0] + d[0] * m, c[1] + d[1] * m];
+    }
   }
   piece.dev = out;
 }

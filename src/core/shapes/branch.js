@@ -58,7 +58,9 @@ export function buildBranch(params) {
   if (rm > (2 / 3) * Rm) warnings.push(info('The branch is more than two-thirds of the main diameter. Duct standards limit this for a branch joined directly to the main.'));
 
   const rs = v.surface === 'outside' ? ro : rm;
-  const seam = SEAM[v.seam] ?? SEAM.heel;
+  // Leaning back past square, the longest side is on the +x side instead.
+  const side = v.angle > 90 ? { heel: 'crotch', crotch: 'heel' }[v.seam] || v.seam : v.seam;
+  const seam = SEAM[side] ?? SEAM.heel;
   const pipe = unrollCylinder({ r: rs, from: seam, to: seam + TAU, divisions: v.divisions, lo: cut, hi: () => v.reach, edgeLo: 'joint1', edgeHi: 'end2' });
   const raws = [{ ...halfTurn(pipe), name: 'Branch', row: 0, template: v.surface === 'outside', weightFactor: rm / rs }];
 

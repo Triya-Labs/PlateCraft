@@ -1,5 +1,5 @@
 /**
- * Where the app comes from and where problems go: the OET homepage, the
+ * Where the app comes from and where problems go: the openengtools.com homepage, the
  * repository and a pre-filled GitHub issue that carries the exact job, so a
  * report can be reproduced with one click.
  *
@@ -8,7 +8,9 @@
  * @module ui/about
  */
 
-export const APP_VERSION = '1.1.0';
+import { kindOf } from '../parts/index.js';
+
+export const APP_VERSION = '2.0.0';
 export const HOME_URL = 'https://openengtools.com';
 export const REPO_URL = 'https://github.com/Triya-Labs/PlateCraft';
 
@@ -24,7 +26,7 @@ const MAX_URL = 7000;
  * @param {{mode?:string, jobUrl?:string, userAgent?:string}} ctx
  */
 export function issueUrl(ctx = {}) {
-  const product = ctx.mode === 'miter' ? 'Miter bend' : 'Transition';
+  const product = kindOf({ mode: ctx.mode }).title;
   const lines = [
     '**What happened?**',
     '',

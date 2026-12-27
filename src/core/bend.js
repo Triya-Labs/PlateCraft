@@ -31,6 +31,13 @@ export const midSetback = (angle, r, t) => setback(angle, r, t / 2);
 export const outsideSetback = (angle, r, t) => setback(angle, r, t);
 
 /**
+ * How far each of two square-cut plates stops short of the sharp corner of the
+ * surface `depth` out from the inside, when they are welded instead of bent.
+ * They touch along the inside corner line and the outside is open for weld.
+ */
+export const weldGap = (angle, depth) => (depth > 0 ? Math.min(Math.tan(Math.min(angle, 3) / 2), 4) * depth : 0);
+
+/**
  * What to take off the sum of two flanges measured to their sharp corner, to get
  * the flat length. `ref` says where the flanges are measured: 'id' (inside
  * faces), 'mean' (mid-thickness) or 'od' (outside faces). Negative means add.

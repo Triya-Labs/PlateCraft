@@ -5,7 +5,7 @@
 
 import { buildModel } from '../core/model.js';
 import { developModel } from '../core/develop.js';
-import { normalizeShape } from '../core/profiles.js';
+import { normalizeShape, offsetShape, profilePerimeter, describeShape } from '../core/profiles.js';
 import { toCSV, fullReport } from '../core/tables.js';
 import { planTriangulated } from '../core/marking.js';
 import { buildPatternSheet } from '../draw/pattern.js';
@@ -161,6 +161,15 @@ export const transition = {
   splits: (p) => [2, 4].filter((n) => n > p.pieces),
   facts: () => [],
   pieceName: (piece, i) => `Piece ${i + 1}`,
+  /** For billing: outside perimeters, and the straight line between the centres of the openings. */
+  measure(m) {
+    const t = Math.max(0, Number(m.params.thickness) || 0);
+    const [a, b] = [m.baseShape, m.topShape].map((s) => offsetShape(s, t));
+    return {
+      ends: [profilePerimeter(a), profilePerimeter(b)], length: Math.hypot(...m.frame.origin),
+      size: (len) => `${describeShape(a, '', len)} to ${describeShape(b, '', len)}`,
+    };
+  },
   side: 'Mark on the inside face',
   plan: planTriangulated,
   sheet: buildPatternSheet,

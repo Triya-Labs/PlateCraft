@@ -55,7 +55,7 @@ export function metalChecks(params, folds) {
 }
 
 /** The model every screen and export reads. `raws` are the undressed patterns. */
-export function shapeModel(kind, params, { raws = [], mesh = null, warnings = [], data = {}, base = [], top = [] }) {
+export function shapeModel(kind, params, { raws = [], mesh = null, warnings = [], data = {}, base = [], top = [], solid = false }) {
   let dev = { pieces: [], ok: false };
   if (!failed(warnings)) {
     const { thickness, density } = params;
@@ -68,7 +68,7 @@ export function shapeModel(kind, params, { raws = [], mesh = null, warnings = []
   const weight = total(flatWeight) * (1 + (Number(params.allowance) || 0) / 100);
   const { verts = [], tris = [], edgeKinds = new Map() } = mesh ? mesh.done() : {};
   return {
-    kind, params, verts, tris, edgeKinds, base, top, warnings, data, dev,
+    kind, params, verts, tris, edgeKinds, base, top, solid, warnings, data, dev,
     metrics: { areaM2, weight, triangleCount: tris.filter((t) => !t.degenerate).length },
   };
 }

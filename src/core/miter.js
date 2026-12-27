@@ -34,7 +34,7 @@
  */
 
 import { add, mul, dist3, triArea } from './vec.js';
-import { bendOf, DEFAULT_K } from './bend.js';
+import { bendOf, weldGap, DEFAULT_K } from './bend.js';
 
 /** Default miter-bend parameters (stored under `params.miter`). */
 export function defaultMiterParams() {
@@ -268,6 +268,37 @@ export function rotatePath(path, sec, seam) {
   return { pts: out, P };
 }
 
+/** A walk along the section with both its ends stopped short by `stop`. */
+function shorten(pts, stop) {
+  if (!(stop > 0)) return pts;
+  const between = (p, q) => {
+    const f = Math.min(1, stop / Math.abs(q.s - p.s)), mix = (k) => p[k] + (q[k] - p[k]) * f;
+    return { ...p, ...Object.fromEntries(['s', 'u', 'v', 'lo', 'hi'].filter((k) => k in p).map((k) => [k, mix(k)])) };
+  };
+  return [between(pts[0], pts[1]), ...pts.slice(1, -1), between(pts.at(-1), pts.at(-2))];
+}
+
+/** The section walked from the seam. With the seam on a welded corner, both ends stop at the inside corner line. */
+function cutPath(m, sec) {
+  const path = rotatePath(sectionPath(sec, m), sec, m.seam);
+  if (m.rectSplit === 'panels' || !(sec.stop > 0)) return path;
+  const pts = shorten(path.pts, sec.stop).map((q) => ({ ...q, s: q.s - sec.stop }));
+  return { pts, P: path.P - 2 * sec.stop };
+}
+
+/** Area of the blanks for a section: girth by length, less what the welded corners take off. */
+function blankArea(model, sec, path) {
+  const { m, layout, R, Lt } = model;
+  const centre = layout.reduce((s, pa) => { const [a, b] = pieceEnds(pa, R, 0, Lt); return s + b - a; }, 0);
+  // Without a corner seam ∮u ds = 0 for a section symmetric about its centre, so the centre-line length is exact.
+  if (!(sec.stop > 0)) return path.P * centre;
+  if (m.rectSplit === 'panels') return (path.P - 8 * sec.stop) * centre;
+  return layout.reduce((sum, pa) => {
+    const len = (u) => { const [a, b] = pieceEnds(pa, R, u, Lt); return b - a; };
+    return sum + path.pts.slice(1).reduce((s, q, i) => s + ((q.s - path.pts[i].s) * (len(q.u) + len(path.pts[i].u))) / 2, 0);
+  }, 0);
+}
+
 /**
  * The joint layout: for each piece the centreline angle of its tangent point
  * (βm) and of its two ends (βa, βb), all measured from the inlet.
@@ -315,7 +346,13 @@ export function buildMiter(params) {
   const meanSec = patternSection({ ...m, surface: 'neutral' }, t);
   sec.bend = brakeCorner(m, sec, params);
   meanSec.bend = brakeCorner({ ...m, surface: 'neutral' }, meanSec, params);
-  const path = rotatePath(sectionPath(sec, m), sec, m.seam);
+  const panels = sec.kind === 'rect' && m.rectSplit === 'panels' && sec.r < 1e-9;
+  const welded = panels || (sec.kind === 'rect' && m.seam === 'corner' && sec.r < 1e-9);
+  // Plates welded at a corner stop at the inside corner line, on whichever surface the pattern lies.
+  const stop = (surface) => (welded ? weldGap(Math.PI / 2, surface === 'outside' ? t : t / 2) : 0);
+  sec.stop = stop(m.surface);
+  meanSec.stop = stop('neutral');
+  const path = cutPath(m, sec);
   // Number the division lines once, from the seam, so the ordinate table, the
   // section view and every pattern (panels included) use the same numbers.
   path.pts.filter((q) => q.mark || q.fold).forEach((q, i) => { q.n = i + 1; });
@@ -327,10 +364,10 @@ export function buildMiter(params) {
   const tris = [];
   const edgeKinds = new Map();
   const key = (a, b) => (a < b ? `${a}_${b}` : `${b}_${a}`);
-  const ringPts = path.pts.slice(0, -1);   // closed ring, no duplicate seam
+  const open = !panels && sec.stop > 0;    // the two edges of a corner seam are separate points
+  const ringPts = open ? path.pts : path.pts.slice(0, -1);   // closed ring, no duplicate seam
   const nr = ringPts.length;
   const segs = [];
-  const panels = sec.kind === 'rect' && m.rectSplit === 'panels' && sec.r < 1e-9;
 
   for (const pa of layout) {
     const lo0 = verts.length;
@@ -388,12 +425,10 @@ function miterMetrics(model, params) {
 
   const lengths = layout.map((pa) => pieceLengths(model, pa));
   const centreTotal = lengths.reduce((s, l) => s + l.centre, 0);
-  // Exact area of a cut prism: girth × mean generator length = girth × centreline length
-  // (the u-weighted terms cancel because ∮u ds = 0 for a section symmetric about its centre).
-  const areaExact = path.P * centreTotal;
   // The pattern is cut to the exact girth, so report that rather than the faceted mesh.
+  const areaExact = blankArea(model, model.sec, path);
   const areaM2 = areaExact / 1e6;
-  const meanGirth = sectionPath(model.meanSec, m).P;
+  const meanPath = cutPath(m, model.meanSec), meanGirth = meanPath.P;
   const unitWeight = (t / 1000) * density;
 
   // Weld length of one joint: the 3D length of the cut curve.
@@ -422,7 +457,7 @@ function miterMetrics(model, params) {
     girth: path.P, meanGirth,
     areaM2,
     unitWeight,
-    weight: ((meanGirth * centreTotal) / 1e6) * unitWeight * (1 + allowance / 100),
+    weight: (blankArea(model, model.meanSec, meanPath) / 1e6) * unitWeight * (1 + allowance / 100),
     meshAreaM2: model.area / 1e6,
     jointWeld: joint, totalWeld: joint * (m.pieces - 1),
     endPiece: lengths[0], midPiece: mid || null,
@@ -522,7 +557,7 @@ export function developMiter(model) {
       gen.forEach((g, i) => { if (i > 0 && i < gen.length - 1 && g.fold) cuts.push(i); });
       cuts.push(gen.length - 1);
       for (let c = 0; c < cuts.length - 1; c++) {
-        const run = gen.slice(cuts[c], cuts[c + 1] + 1);
+        const run = shorten(gen.slice(cuts[c], cuts[c + 1] + 1), sec.stop);
         pieces.push(makePiece(run, `${ty.name} ${ty.tag}`, ty.qty, ty.pa, model, panelName(run, sec), run[0].s));
       }
     }
@@ -713,7 +748,7 @@ export function miterFullReport(model, dev) {
 export function miterCSV(model, dev) {
   const L = [];
   const row = (...c) => L.push(c.map((v) => (typeof v === 'number' ? v.toFixed(3) : `"${String(v ?? '').replace(/"/g, '""')}"`)).join(','));
-  row('OET Miter Bend - report');
+  row('PlateCraft miter bend - report');
   row('Generated', new Date().toISOString());
   L.push('');
   row('Summary'); row('Quantity', 'Value', 'Unit');

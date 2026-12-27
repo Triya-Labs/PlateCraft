@@ -29,7 +29,10 @@ function ordinates() {
   return `<table class="num"><tr><th>Line</th><th>From left (mm)</th><th>Up (mm)</th></tr>${rows.join('')}</table>`;
 }
 
+const channel = evaluatePart(presetParams('profile-channel'));
+
 export const VALUES = {
+  channelW: channel.flats[0].bounds.w.toFixed(1),
   firstW: one.flats[0].bounds.w.toFixed(0),
   firstH: one.flats[0].bounds.h.toFixed(0),
   firstKg: one.model.metrics.weight.toFixed(1),

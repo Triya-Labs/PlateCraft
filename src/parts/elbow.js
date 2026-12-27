@@ -5,7 +5,7 @@
 
 import { buildElbow, buildSquareElbow, ELBOW, SQUARE_ELBOW } from '../core/shapes/cheeks.js';
 import { size, angle, choice, heading, actions, SIZE_REF } from './fields.js';
-import { flatPart, metalTab, joints, card, degrees, table, SHEET, YES_NO } from './shared.js';
+import { measureBox, flatPart, metalTab, joints, card, degrees, table, SHEET, YES_NO } from './shared.js';
 
 const rad = (d) => (d * Math.PI) / 180;
 const seams = joints({ end1: 'Inlet end', end2: 'Outlet end', seam: 'Cheek seams' });
@@ -17,6 +17,7 @@ export const elbow = {
   family: 'duct',
   keywords: ['bend', 'rectangular', 'hvac', 'duct', 'curved', 'sweep'],
   defaults: ELBOW,
+  measure: ({ data: d, params }) => measureBox(params, [[d.w, d.h], [d.w, d.h]], d.centre * d.angle + Number(params.elbow.end1) + Number(params.elbow.end2)),
   choices: { sizeRef: ['id', 'mean', 'od'] },
   required: ['w', 'h', 'throat', 'angle', 'end1', 'end2'],
   presets: [
@@ -69,6 +70,8 @@ export const squareElbow = {
   family: 'duct',
   keywords: ['bend', 'rectangular', 'hvac', 'duct', 'turning vanes', 'mitre', 'square'],
   defaults: SQUARE_ELBOW,
+  /** The centre lines run to the corner where they cross. */
+  measure: ({ data: d, params }) => measureBox(params, [[d.w, d.h], [d.w, d.h]], d.w * Math.tan(d.angle / 2) + Number(params.squareElbow.end1) + Number(params.squareElbow.end2)),
   choices: { sizeRef: ['id', 'mean', 'od'], heel: ['square', 'radius'], vanes: ['yes', 'no'] },
   required: ['w', 'h', 'angle', 'end1', 'end2', 'heelRadius', 'vaneRadius', 'vaneGap', 'vaneEdge'],
   presets: [

@@ -6,6 +6,7 @@
 import {
   buildMiter, developMiter, miterCSV, miterFullReport, NPS_OD, MITER_PIECE_OPTIONS, MITER_DIVISIONS,
 } from '../core/miter.js';
+import { profilePerimeter, describeShape } from '../core/profiles.js';
 import { planOrdinates } from '../core/marking.js';
 import { buildMiterSheet, buildMiterViews } from '../draw/miter.js';
 import { miterNotes, miterReport } from './reports.js';
@@ -97,6 +98,17 @@ export const miter = {
   splits: () => [],
   facts: (model) => [['Cut angle', `${+model.metrics.alphaDeg.toFixed(2)}°`]],
   pieceName: (piece) => piece.name.replace(/ [AB]\b/, ''),
+  /** For billing: outside perimeter, and the centre lines of the pieces end to end. */
+  measure({ m, params, metrics }) {
+    const more = { od: 0, mean: 1, id: 2 }[m.sizeRef] * (Number(params.thickness) || 0);
+    const round = m.section === 'circle';
+    const spec = round ? { kind: 'circle', d: m.d + more } : { kind: 'rect', x: m.w + more, y: m.h + more, radius: Array(4).fill(m.r > 0 ? m.r + more / 2 : 0) };
+    const around = profilePerimeter(spec);
+    return {
+      ends: [around, around], length: 2 * metrics.endPiece.centre + (m.pieces - 2) * (metrics.midPiece?.centre || 0),
+      size: (len) => `${describeShape(spec, '', len)}, ${+m.angle.toFixed(1)}°`,
+    };
+  },
   side: 'Mark on the outside face',
   plan: planOrdinates,
   sheet: buildMiterSheet,

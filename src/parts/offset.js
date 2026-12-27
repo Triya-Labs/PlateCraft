@@ -5,7 +5,7 @@
 
 import { buildOffset, OFFSET } from '../core/shapes/cheeks.js';
 import { size, choice, heading, SIZE_REF } from './fields.js';
-import { flatPart, metalTab, joints, card, degrees, SHEET } from './shared.js';
+import { measureBox, flatPart, metalTab, joints, card, degrees, SHEET } from './shared.js';
 
 export const offset = {
   ...flatPart,
@@ -14,6 +14,7 @@ export const offset = {
   family: 'duct',
   keywords: ['ogee', 's-bend', 'swan neck', 'rectangular', 'hvac', 'chute', 'jog', 'two-plane'],
   defaults: OFFSET,
+  measure: ({ data: d, params }) => measureBox(params, [[d.w, d.h], [d.w, d.h]], (d.radius ? 2 * d.radius * d.turn : d.sloping) + Number(params.offset.end1) + Number(params.offset.end2)),
   choices: { sizeRef: ['id', 'mean', 'od'], style: ['angled', 'curve'], joint: ['mitred', 'straight'] },
   required: ['w', 'h', 'dx', 'dy', 'run', 'end1', 'end2'],
   presets: [

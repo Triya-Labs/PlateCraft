@@ -32,6 +32,7 @@ export const cylinder = {
   // screens
   tabs, camera, name(p), fields(p, tab, ui), dims(model),    // see transition.js and fields.js
   side: 'Mark on the outside face', pieceName(piece, i), splits(p), facts(model),
+  measure(model) {},              // optional, for billing: { ends: [perimeter, perimeter], length, size(len), area? }, outside sizes in mm
 
   // geometry
   build(params) {},               // -> model, always; problems go in model.warnings
@@ -155,7 +156,7 @@ A part that cannot be read stays in its job with a `problem` and is never cut. T
 
 ## Shop tables
 
-The setting `shop` is `{ materials, sheets, joints }`, read with `cleanShop(await store.setting('shop')).shop` from
+The setting `shop` is `{ materials, sheets, joints, ducts }`, read with `cleanShop(await store.setting('shop')).shop` from
 `src/core/shop.js`; `defaultShop()` gives the starting values.
 
 - `materials`: `{ id, name, density, gauge }`. Choosing one sets `params.material` to its name and `params.density` to
@@ -164,6 +165,11 @@ The setting `shop` is `{ materials, sheets, joints }`, read with `cleanShop(awai
 - `sheets`: `{ id, name, length, width }`, the long side first. `sheetsThatFit(sheets, flat.bounds, margin)` gives those a blank fits on.
 - `joints`: the shop's usual sizes in mm by family and type, as `joints.seam.pittsburgh = { size: 24, size2: 8 }`. The
   families are `seam`, `joint`, `corner` and `end` (both open ends). Empty until the shop fills it in; never suggest a size.
+- `ducts`: starting thickness by duct size and pressure, as `{ id, shape, material, size, pressure, thickness }`. `shape` is
+  `round` or `rect`, `size` the largest diameter or longer side in mm, `pressure` the highest pressure in Pa (negative
+  for suction), and `material` a metal's name or empty for any. It starts empty and must stay so: no published standard
+  has been checked. `ductThickness(ducts, duct)` returns the row that covers a duct, or null. Show it as the shop's own
+  suggestion and let the user apply it.
 
 `gaugeList(system)` gives the rows of a gauge picker. Show `label` as it is, because it holds the thickness; a bare gauge
 number means a different thickness in each system. Changing the metal must leave `thickness` alone. Only millimetres are

@@ -1,5 +1,6 @@
 /**
- * The shop's own tables: metals, sheets in stock and usual joint sizes. The
+ * The shop's own tables: metals, sheets in stock, usual joint sizes and duct
+ * thicknesses. The
  * starting values can all be edited, and are kept under the setting `shop`.
  *
  * A gauge number means a different thickness in each system, so a gauge is
@@ -70,6 +71,8 @@ export const defaultShop = () => ({
   ],
   /** The shop's usual sizes in mm, as `joints.seam.lap = { size: 25 }`. Empty until the shop enters one. */
   joints: {},
+  /** Starting thickness of ducts by size and pressure. Empty: standards differ, so the shop enters its own. */
+  ducts: [],
 });
 
 const isObject = (v) => !!v && typeof v === 'object' && !Array.isArray(v);
@@ -79,7 +82,7 @@ const positive = (v, max) => typeof v === 'number' && Number.isFinite(v) && v > 
  * Check shop tables from storage or a backup. Rows that cannot be read are
  * left out and named; a table that is missing gets its starting values.
  * @param {any} raw
- * @returns {{shop:{materials:object[], sheets:object[], joints:Record<string, any>}, problems:string[]}}
+ * @returns {{shop:{materials:object[], sheets:object[], joints:Record<string, any>, ducts:object[]}, problems:string[]}}
  */
 export function cleanShop(raw) {
   const shop = defaultShop();
@@ -100,6 +103,16 @@ export function cleanShop(raw) {
     ? { density: r.density, gauge: Object.hasOwn(GAUGES, r.gauge) ? r.gauge : '' } : null));
   table('sheets', 'Sheet', (r) => (positive(r.length, 1e5) && positive(r.width, 1e5)
     ? { length: Math.max(r.length, r.width), width: Math.min(r.length, r.width) } : null));
+  if (Array.isArray(raw.ducts)) {
+    const ids = new Set();
+    shop.ducts = raw.ducts.flatMap((r, i) => {
+      const ok = isObject(r) && /^[\w-]{1,40}$/.test(r.id) && !ids.has(r.id) && ['round', 'rect'].includes(r.shape)
+        && positive(r.size, 1e5) && positive(r.thickness, 200) && Number.isFinite(r.pressure) && r.pressure !== 0 && Math.abs(r.pressure) <= 1e6;
+      if (!ok) { problems.push(`Duct thickness row ${i + 1} could not be read and was left out`); return []; }
+      ids.add(r.id);
+      return [{ id: r.id, shape: r.shape, material: typeof r.material === 'string' ? r.material.trim().slice(0, 60) : '', size: r.size, pressure: r.pressure, thickness: r.thickness }];
+    });
+  }
   if (isObject(raw.joints)) {
     for (const family of ['seam', 'joint', 'corner', 'end']) {
       if (!isObject(raw.joints[family])) continue;
@@ -120,4 +133,25 @@ export function cleanShop(raw) {
 export function sheetsThatFit(sheets, bounds, margin = 0) {
   const long = Math.max(bounds.w, bounds.h) + 2 * margin, short = Math.min(bounds.w, bounds.h) + 2 * margin;
   return sheets.filter((s) => long <= s.length && short <= s.width).sort((a, b) => a.length * a.width - b.length * b.width);
+}
+
+/**
+ * The shop's starting thickness for a duct, or null when no row covers it. This
+ * is a suggestion to show with the row it came from, never a value to apply unasked.
+ *
+ * A row covers ducts up to its size and up to its pressure in Pa. Suction is
+ * negative and only a suction row covers it, because standards treat it
+ * separately. A row for the metal's own name comes before one for any metal, then the
+ * smallest size, then the lowest pressure.
+ *
+ * @param {any[]} rows `shop.ducts`
+ * @param {{shape:'round'|'rect', size:number, pressure:number, material?:string}} duct `size` is the diameter or the longer side in mm
+ * @returns {any|null} the row, with its `thickness` in mm
+ */
+export function ductThickness(rows, { shape, size, pressure, material = '' }) {
+  if (!(size > 0) || !Number.isFinite(pressure)) return null;
+  const covers = (r) => r.shape === shape && size <= r.size && (!r.material || r.material === material)
+    && Math.abs(pressure) <= Math.abs(r.pressure) && pressure * r.pressure >= 0;
+  return rows.filter(covers).sort((a, b) => Number(!a.material) - Number(!b.material) || a.size - b.size
+    || Math.abs(a.pressure) - Math.abs(b.pressure) || b.thickness - a.thickness)[0] || null;
 }

@@ -31,6 +31,30 @@ const tap = (page, act, value) => page.click(`[data-do="${act}"]${value === unde
 /** Scroll so that something sits at the top of the page. */
 const bring = (page, sel) => page.locator(sel).first().evaluate((el) => el.scrollIntoView({ block: 'start' }));
 
+const ELBOW_WITH_JOINTS = {
+  ...presetParams('elbow-90'),
+  joints: { seam: { type: 'pittsburgh', size: 24, size2: 8 }, end1: { type: 'flange', size: 25 }, end2: { type: 'flange', size: 25 } },
+};
+
+/** Short, so that the size of every side can be read. */
+const CHANNEL = presetParams('profile-channel');
+const SHORT_CHANNEL = { ...CHANNEL, profile: { ...CHANNEL.profile, length: 200 } };
+
+/** Three parts in one job, the first of them already open. */
+async function fillJob(page) {
+  await tap(page, 'part.job');
+  for (const id of ['elbow-90', 'cone-frustum']) {
+    await page.evaluate(() => { location.hash = 'shapes'; });
+    await tap(page, 'shapes.pick', id);
+    await tap(page, 'part.job');
+  }
+  await page.evaluate(() => { location.hash = 'job'; });
+  await page.fill('[data-job="name"]', 'Roof extract');
+  await page.press('[data-job="name"]', 'Tab');
+  await page.locator('[data-do="job.more"]').first().click();
+  await page.locator('#toast').evaluate((el) => { el.style.display = 'none'; });
+}
+
 /** id → the part to open, the screen, and what to do there. */
 const SHOTS = {
   part: { job: FIRST_PART, screen: 'part' },
@@ -43,10 +67,15 @@ const SHOTS = {
   hopper: { job: presetParams('hopper-panels'), screen: 'part' },
   branch: { job: presetParams('branch-45'), screen: 'part' },
   cone: { job: presetParams('cone-frustum'), screen: 'part' },
+  tray: { job: presetParams('tray-lip'), screen: 'part' },
+  profile: { job: SHORT_CHANNEL, screen: 'part' },
   mark: { job: FIRST_PART, screen: 'mark', act: async (p) => { for (let i = 0; i < 5; i++) await tap(p, 'mark.step', '1'); } },
   cut: { job: FIRST_PART, screen: 'output' },
   print: { job: FIRST_PART, screen: 'output', act: (p) => bring(p, '[data-sec="print"]') },
   bom: { job: { ...FIRST_PART, pieces: 4 }, screen: 'output', act: async (p) => { await p.waitForSelector('.out-nest'); await bring(p, '.out-group .out-grid'); } },
+  joints: { job: ELBOW_WITH_JOINTS, screen: 'part', act: (p) => tap(p, 'part.tab', 'joints') },
+  job: { job: FIRST_PART, screen: 'part', act: fillJob },
+  shop: { screen: 'shop' },
   settings: { screen: 'settings' },
 };
 const SIZES = {
@@ -107,4 +136,5 @@ try {
     }
   }
 } finally { await browser.close(); server.close(); }
+execFileSync(process.execPath, [join(root, 'tools/make-help.mjs')], { stdio: 'inherit' });
 if (failed.length) { console.error(`Not taken:\n${failed.join('\n')}`); process.exitCode = 1; }

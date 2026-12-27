@@ -11,6 +11,7 @@
 
 import { PDF, fitText, wrapText } from '../export/pdf.js';
 import { bulgeArc } from '../core/flat.js';
+import { edgeGrowth } from '../core/joints.js';
 import { formatter } from '../core/units.js';
 import { flattenRing, ringBounds } from './flat.js';
 
@@ -104,10 +105,26 @@ export function foldRows(flat, rows) {
   });
 }
 
+/**
+ * How far the cut line runs from the line the steps draw, edge by edge.
+ * @param {Record<string, any>} flat
+ * @param {Record<string, any>[]} rows coordinates()
+ * @param {Record<string, any>} [joints] the part's joints
+ * @returns {{where:string, d:number}[]} d in mm, negative when the edge is cut back
+ */
+export function allowanceRows(flat, rows, joints) {
+  const label = (i) => rows.find((r) => near(r.p, flat.outline[i], 0.01))?.label || '';
+  return (flat.edges || []).map((e) => {
+    const { d, type } = edgeGrowth(e.id, joints);
+    const a = label(e.from), b = label(e.to);
+    return { where: `${e.name || e.id}${a && b && a !== b ? ` (${a} to ${b})` : ''}${d > 0 ? `, ${type.name.toLowerCase()}` : ''}`, d };
+  }).filter((x) => x.d);
+}
+
 const W = 210, H = 297, M = 14;
 
 /**
- * @param {{flat:Record<string, any>, plan:Record<string, any>|null}[]} items
+ * @param {{flat:Record<string, any>, plan:Record<string, any>|null, joints?:Record<string, any>}[]} items
  * @param {{title?:string, units?:object, footer?:string, date?:string}} [about]
  */
 export function markoutPDF(items, about = {}) {
@@ -116,11 +133,12 @@ export function markoutPDF(items, about = {}) {
   if (bad) throw new Error(`${bad.flat.tag}: ${bad.flat.problem}`);
   const f = formatter(about.units);
   const pdf = new PDF(`${about.title || 'Job'} marking-out sheet`);
-  for (const { flat, plan } of items) part(pdf, flat, plan, f, about);
+  for (const item of items) part(pdf, item, f, about);
   return pdf;
 }
 
-function part(pdf, flat, plan, f, about) {
+/** @param {PDF} pdf @param {Record<string, any>} item @param {any} f @param {Record<string, any>} about */
+function part(pdf, { flat, plan, joints }, f, about) {
   let pg, y, count = 0;
   const page = () => {
     pg = pdf.addPage(W, H);
@@ -148,6 +166,14 @@ function part(pdf, flat, plan, f, about) {
   const steps = plan ? plan.steps.filter((s) => !s.folds) : [];
   if (steps.length) {
     title(plan.byArcs ? 'Step by step, with tape and trammels' : 'Step by step, with tape and square');
+    const net = ringBounds(flat.netOutline || flat.outline), dx = net.minx - b.minx, dy = net.miny - b.miny;
+    const first = plan.byArcs ? steps[0].add.map((id) => rows.find((q) => near(q.p, plan.points[id].p))) : [];
+    const start = first.length === 2 && first.every(Boolean)
+      ? `Measured from the lower left corner of the blank, the first line runs from ${first.map((q) => `${q.label} (${f.lenText(q.x)} along, ${f.lenText(q.y)} up)`).join(' to ')}.`
+      : !plan.byArcs && (Math.abs(dx) > 0.05 || Math.abs(dy) > 0.05)
+        ? `Start the baseline ${f.lenText(Math.abs(dx))} ${dx < 0 ? 'outside' : 'in from'} the left edge of the blank and ${f.lenText(Math.abs(dy))} ${dy < 0 ? 'below' : 'up from'} its lower edge.` : '';
+    for (const l of start ? wrapText(start, 3.4, W - 2 * M) : []) { pg.text(M, y, l, 3.4); y -= 4.8; }
+    if (start) y -= 1.5;
     const right = W - M - 42 * Math.max(2, ...steps.map((s) => s.lengths.length));
     steps.forEach((s, i) => {
       const lines = wrapText(s.text, 3.6, right - M - 17);
@@ -164,6 +190,17 @@ function part(pdf, flat, plan, f, about) {
       y -= h;
       pg.line([M, y + 4.3], [W - M, y + 4.3], { width: 0.08, color: '#a0a0a0' });
     });
+  }
+
+  const extra = steps.length ? allowanceRows(flat, rows, joints) : [];
+  if (extra.length) {
+    title('Then draw the cut line, this far from the line you marked');
+    for (const e of extra) {
+      room(5);
+      pg.text(M, y, fitText(e.where, 3.4, 110), 3.4);
+      pg.text(M + 150, y, `${f.lenText(Math.abs(e.d))} ${e.d > 0 ? 'outside' : 'inside'}`, 3.4, { bold: true, align: 'end' });
+      y -= 4.8;
+    }
   }
 
   // Steps with a square already give these distances; only corners they leave out are listed.

@@ -196,7 +196,7 @@ export function fullReport(model, dev) {
 export function toCSV(model, dev) {
   const L = [];
   const row = (...c) => L.push(c.map((v) => (typeof v === 'number' ? v.toFixed(3) : `"${String(v).replace(/"/g, '""')}"`)).join(','));
-  row('OET Duct Transitions - report');
+  row('PlateCraft duct transition - report');
   row('Generated', new Date().toISOString());
   L.push('');
   row('Summary'); row('Quantity', 'Value', 'Unit');

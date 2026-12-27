@@ -5,7 +5,7 @@
 
 import { buildCone, CONE } from '../core/shapes/cone.js';
 import { size, angle, choice, heading, SIZE_REF } from './fields.js';
-import { flatPart, metalTab, joints, card, degrees, PLATE } from './shared.js';
+import { measureRound, flatPart, metalTab, joints, card, degrees, PLATE } from './shared.js';
 
 export const cone = {
   ...flatPart,
@@ -14,6 +14,12 @@ export const cone = {
   family: 'cone',
   keywords: ['frustum', 'reducer', 'funnel', 'tank roof', 'cyclone', 'silo', 'concentric'],
   defaults: CONE,
+  /** Along the axis, as reducers are measured; the wall itself is longer. */
+  measure({ base, top, params }) {
+    const [r1, r2] = [base, top].map((ring) => Math.hypot(ring[0][0], ring[0][1])), h = top[0][2];
+    const out = ((Number(params.thickness) || 0) * h) / Math.hypot(h, r1 - r2);
+    return measureRound([r1, r2].map((r) => (r ? 2 * r + out : 0)), h);
+  },
   choices: { sizeRef: ['id', 'mean', 'od'], by: ['height', 'slant', 'angle'] },
   required: ['d1', 'd2', 'height', 'slant', 'angle', 'plates'],
   presets: [

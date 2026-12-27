@@ -200,7 +200,21 @@ function cutSVG(dw, o, d) {
     + `fill="none" stroke-width="${n(0.1)}"><desc>${esc(d.note)}</desc>${groups}</svg>`;
 }
 
-const slug = (s) => String(s).normalize('NFKD').replace(/[^\w-]+/g, '_').replace(/^_+|_+$/g, '') || 'part';
+/** Plain letters and digits only: machine controls often refuse any others. */
+export const plainName = (s) => String(s).normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\w-]+/g, '_').replace(/^[_-]+|[_-]+$/g, '');
+
+/** A plain name for each tag or material. One that loses letters, or repeats, gets its place in the list. */
+export function plainNames(tags) {
+  const used = new Set();
+  return tags.map((tag, i) => {
+    const base = plainName(tag), lost = Array.from(String(tag).normalize('NFC')).some((c) => c.codePointAt(0) > 0x24f);
+    let name = base && !lost ? base : `${base || 'part'}_${i + 1}`;
+    // Windows treats A and a as the same file.
+    for (let n = i + 1; used.has(name.toLowerCase()); n++) name = `${base || 'part'}_${n}`;
+    used.add(name.toLowerCase());
+    return name;
+  });
+}
 
 /**
  * The files to hand over.
@@ -214,10 +228,11 @@ export function cutFiles(parts, opts, out) {
   if (!parts.length) throw new Error('There is no pattern to cut. Check the sizes.');
   const { suffix } = describe(o);
   if (!out.separate) {
-    return [{ name: `${out.stem}-cut${suffix}.${out.format}`, text: writeCut(cutLayout(parts, o), out.format, o) }];
+    return [{ name: `${plainName(out.stem) || 'job'}-cut${suffix}.${out.format}`, text: writeCut(cutLayout(parts, o), out.format, o) }];
   }
+  const names = plainNames(parts.map((p) => p.tag));
   return parts.map((part, i) => ({
-    name: `${slug(part.tag)}${parts.findIndex((q) => slug(q.tag) === slug(part.tag)) === i ? '' : `_${i + 1}`}-t${String(part.thickness).replace('.', 'p')}mm-qty${part.qty}${suffix}.${out.format}`,
+    name: `${names[i]}-t${String(part.thickness).replace('.', 'p')}mm-qty${part.qty}${suffix}.${out.format}`,
     text: writeCut(cutLayout([part], { ...o, copies: false }), out.format, o),
   }));
 }

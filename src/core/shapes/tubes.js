@@ -29,7 +29,7 @@ function tubeModel(kind, params, rings, split, warnings, data) {
 }
 
 /** The first wall whose bends would run into each other, or ''. */
-function noRoom(rings, split, bend) {
+export function noRoom(rings, split, bend) {
   const steps = rings.length - 1;
   const faces = tubeFaces(rings);
   const reach = (a) => (bend.r + bend.t) * Math.tan(Math.min(a, Math.PI * 0.95) / 2);

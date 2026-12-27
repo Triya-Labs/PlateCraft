@@ -80,9 +80,9 @@ export function labelsPDF(items, opts = {}, about = {}) {
       const lines = [
         opts.each === false ? `Quantity ${flat.qty}` : `No. ${i} of ${flat.qty}`,
         ...(flat.hand === 'pair' ? [opts.each === false ? 'Half to the other hand' : i > pair ? 'Other hand' : 'As drawn'] : []),
-        `${f.lenText(flat.thickness, 2)}, ${materialName(flat)}`,
+        flat.template ? 'Paper template, not plate' : `${f.lenText(flat.thickness, 2)}, ${materialName(flat)}`,
         formatBlank(b.l, b.w, f.units.length),
-        formatWeight(flatWeight(flat), f.units.weight, 2),
+        flat.template ? '' : formatWeight(flatWeight(flat), f.units.weight, 2),
         about.title || '',
       ];
       for (const l of lines) { if (!l || y < top - s.h + 3) continue; pg.text(lx, y, fitText(l, 3, w), 3); y -= 4; }

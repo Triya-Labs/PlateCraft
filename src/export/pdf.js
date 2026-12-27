@@ -4,8 +4,10 @@
  * true size. The app writes its own PDF because the browser's print command
  * rescales pages.
  *
- * Text uses the PDF base fonts, so nothing is embedded; characters outside
- * Western European are replaced by '?'.
+ * Text uses the PDF base fonts, which hold Western European letters only. Any
+ * other line of text is drawn by a painter with the device's own fonts and
+ * placed as a sharp one-colour picture, so every script prints and nothing is
+ * downloaded. Without a painter such letters become '?'.
  *
  * @module export/pdf
  */
@@ -41,26 +43,52 @@ export function encode(s) {
   return out;
 }
 
+/**
+ * @typedef {object} Painter
+ * @property {(s:string, bold:boolean) => number} width of a line, in ems
+ * @property {(s:string, bold:boolean) => {w:number, h:number, base:number, left:number, em:number, bits:Uint8Array}} paint
+ *   a picture of a line: `w` × `h` pixels, rows of bits from the top with 1 for ink, `em` pixels to the font
+ *   size; the text starts `left` pixels in, on a baseline `base` pixels below the top
+ */
+/** @type {Painter|null} */
+let painter = null;
+/** Set what draws text the base fonts cannot. @param {Painter|null} p */
+export const setTextPainter = (p) => { painter = p; };
+const plain = (s) => encode(s).filter((c) => c === 63).length === (String(s).match(/\?/g) || []).length;
+
 /** Width of a line of text in mm, for a font size in mm. */
 export function textWidth(s, size, bold = false) {
+  if (painter && !plain(s)) return painter.width(String(s), bold) * size;
   const w = W[bold ? 'bold' : 'regular'];
   return encode(s).reduce((t, c) => t + (c <= 126 ? w[c - 32] : 556), 0) * size / 1000;
 }
 
+/** Letters as a reader sees them: a Hindi letter keeps its vowel signs. */
+const letters = (s) => (Intl.Segmenter ? [...new Intl.Segmenter().segment(s)].map((x) => x.segment) : Array.from(s));
+
 /** Cut a line short so that it fits, ending in '…'. */
 export function fitText(s, size, width, bold = false) {
-  let t = String(s);
+  const t = String(s);
   if (textWidth(t, size, bold) <= width) return t;
-  while (t && textWidth(`${t}…`, size, bold) > width) t = t.slice(0, -1);
-  return `${t}…`;
+  const parts = letters(t);
+  let lo = 0, hi = parts.length - 1;
+  while (lo < hi) {
+    const mid = Math.ceil((lo + hi) / 2);
+    if (textWidth(`${parts.slice(0, mid).join('')}…`, size, bold) <= width) lo = mid; else hi = mid - 1;
+  }
+  return `${parts.slice(0, lo).join('')}…`;
 }
+
+/* Chinese and Japanese may break after any letter, but not before a closing mark. */
+const HAN = '\\u3005-\\u3007\\u3040-\\u30ff\\u3400-\\u9fff\\uf900-\\ufaff\\uff00-\\uffef';
+const WORDS = new RegExp(`(\\s*)([${HAN}][\\u3001\\u3002\\u300d\\u300f\\u30fc\\uff01\\uff09\\uff0c\\uff0e\\uff1a\\uff1b\\uff1f]*|[^\\s${HAN}]+)`, 'gu');
 
 /** Break text into lines no wider than `width`. */
 export function wrapText(s, size, width, bold = false) {
   const lines = [];
   let cur = '';
-  for (const word of String(s).split(/\s+/)) {
-    const next = cur ? `${cur} ${word}` : word;
+  for (const [, gap, word] of String(s).matchAll(WORDS)) {
+    const next = cur ? `${cur}${gap ? ' ' : ''}${word}` : word;
     if (cur && textWidth(next, size, bold) > width) { lines.push(cur); cur = word; } else cur = next;
   }
   if (cur) lines.push(cur);
@@ -69,8 +97,25 @@ export function wrapText(s, size, width, bold = false) {
 
 const rgb = (c, op) => `${f(parseInt(c.slice(1, 3), 16) / 255)} ${f(parseInt(c.slice(3, 5), 16) / 255)} ${f(parseInt(c.slice(5, 7), 16) / 255)} ${op}`;
 
+/** Bytes packed the way RunLengthDecode reads them, as a string of byte values. */
+export function runLengths(b) {
+  const out = [];
+  for (let i = 0; i < b.length;) {
+    let n = 1;
+    while (n < 128 && i + n < b.length && b[i + n] === b[i]) n++;
+    if (n > 1) { out.push(String.fromCharCode(257 - n, b[i])); i += n; continue; }
+    const from = i;
+    while (i < b.length && i - from < 128 && b[i] !== b[i + 1]) i++;
+    if (i === from) i++;
+    out.push(String.fromCharCode(i - from - 1, ...b.subarray(from, i)));
+  }
+  out.push(String.fromCharCode(128));
+  return out.join('');
+}
+
 class Page {
-  constructor(w, h) { this.w = w; this.h = h; this.ops = []; }
+  /** @param {number} w @param {number} h @param {Map<string, Record<string, any>>} pictures shared by the whole file */
+  constructor(w, h, pictures = new Map()) { this.w = w; this.h = h; this.ops = []; this.pictures = pictures; this.used = new Set(); }
 
   #stroke(o) {
     this.ops.push(`${mm(o.width ?? 0.2)} w ${rgb(o.color || '#000000', 'RG')} [${(o.dash || []).map(mm).join(' ')}] 0 d`);
@@ -100,6 +145,17 @@ class Page {
     const w = textWidth(s, size, o.bold);
     const back = o.align === 'middle' ? w / 2 : o.align === 'end' ? w : 0;
     const a = ((o.rot || 0) * Math.PI) / 180, c = Math.cos(a), n = Math.sin(a);
+    if (painter && !plain(s)) {
+      const key = `${o.bold ? 'b' : 'r'}${s}`;
+      if (!this.pictures.has(key)) this.pictures.set(key, { ...painter.paint(String(s), !!o.bold), name: `I${this.pictures.size + 1}` });
+      const p = this.pictures.get(key), k = size / p.em, pw = p.w * k, ph = p.h * k;
+      this.used.add(p);
+      // Lower left corner of the picture, from where the text starts on its baseline.
+      const dx = -back - p.left * k, dy = -(p.h - p.base) * k;
+      this.ops.push(`q ${rgb(o.color || '#000000', 'rg')} ${mm(pw * c)} ${mm(pw * n)} ${mm(-ph * n)} ${mm(ph * c)} `
+        + `${mm(x + dx * c - dy * n)} ${mm(y + dx * n + dy * c)} cm /${p.name} Do Q`);
+      return this;
+    }
     const hex = encode(s).map((v) => v.toString(16).padStart(2, '0')).join('');
     this.ops.push(`BT /${o.bold ? 'F2' : 'F1'} ${mm(size)} Tf ${rgb(o.color || '#000000', 'rg')} `
       + `${f(c)} ${f(n)} ${f(-n)} ${f(c)} ${mm(x - back * c)} ${mm(y - back * n)} Tm <${hex}> Tj ET`);
@@ -116,10 +172,10 @@ class Page {
 }
 
 export class PDF {
-  constructor(title = '') { this.title = title; this.pages = []; }
+  constructor(title = '') { this.title = title; this.pages = []; this.pictures = new Map(); }
 
   addPage(w, h) {
-    const p = new Page(w, h);
+    const p = new Page(w, h, this.pictures);
     this.pages.push(p);
     return p;
   }
@@ -135,14 +191,21 @@ export class PDF {
     add(`<< /Type /Pages /Kids [${kids}] /Count ${this.pages.length} >>`);
     add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
     add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+    // Pictures come after the pages, which sit at fixed numbers.
+    const first = 5 + this.pages.length * 2;
+    const number = new Map([...this.pictures.values()].map((p, i) => [p, first + i]));
     for (const p of this.pages) {
       const id = objs.length + 1;
       add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${mm(p.w)} ${mm(p.h)}] /Contents ${id + 1} 0 R `
-        + '/Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> >>');
+        + `/Resources << /Font << /F1 3 0 R /F2 4 0 R >>${p.used.size ? ` /XObject << ${[...p.used].map((q) => `/${q.name} ${number.get(q)} 0 R`).join(' ')} >>` : ''} >> >>`);
       const body = `1 j 1 J\n${p.ops.join('\n')}`;
       add(`<< /Length ${body.length} >>\nstream\n${body}\nendstream`);
     }
-    const info = add(`<< /Title ${utf16(this.title)} /Producer (OET) >>`);
+    for (const p of this.pictures.values()) {
+      const data = runLengths(p.bits);
+      add(`<< /Type /XObject /Subtype /Image /ImageMask true /Width ${p.w} /Height ${p.h} /BitsPerComponent 1 /Decode [1 0] /Filter /RunLengthDecode /Length ${data.length} >>\nstream\n${data}\nendstream`);
+    }
+    const info = add(`<< /Title ${utf16(this.title)} /Producer (PlateCraft) >>`);
     let out = '%PDF-1.7\n%\xE2\xE3\xCF\xD3\n';
     const at = objs.map((s, i) => { const o = out.length; out += `${i + 1} 0 obj\n${s}\nendobj\n`; return o; });
     const xref = out.length;

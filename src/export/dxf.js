@@ -36,7 +36,7 @@ export function toDXF(dw, opts = {}) {
   const b = dw.bounds();
 
   const L = [];
-  L.push('999', sanitize(opts.note || `OET Duct Transitions - true scale flat pattern (${inch ? 'inch' : 'mm'})`));
+  L.push('999', sanitize(opts.note || `PlateCraft - true scale flat pattern (${inch ? 'inch' : 'mm'})`));
   L.push('0', 'SECTION', '2', 'HEADER');
   L.push('9', '$ACADVER', '1', 'AC1009');
   L.push('9', '$INSUNITS', '70', inch ? '1' : '4'); // 1 = inches, 4 = millimetres

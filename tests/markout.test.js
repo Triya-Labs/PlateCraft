@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 
 import { defaultParams } from '../src/core/model.js';
 import { makeFlat } from '../src/core/flat.js';
+import { edgeGrowth } from '../src/core/joints.js';
 import { evaluatePart } from '../src/parts/evaluate.js';
 import { PRESETS, presetParams } from '../src/core/presets.js';
 import { ringBounds } from '../src/output/flat.js';
-import { coordinates, foldRows, markoutPDF, planFor } from '../src/output/markout.js';
+import { allowanceRows, coordinates, foldRows, markoutPDF, planFor } from '../src/output/markout.js';
 
 const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg || ''} ${a} vs ${b}`);
 const textOf = (pdf) => pdf.pages.map((p) => p.ops.join('\n')).join('\n').match(/<([0-9a-f]*)> Tj/g).map((m) => Buffer.from(m.slice(1, -4), 'hex').toString('latin1'));
@@ -89,4 +90,24 @@ test('sheets for every catalogue shape stay on the page', () => {
     }
   }
   assert.throws(() => markoutPDF([{ flat: { ...flange, problem: 'The pattern overlaps itself' }, plan: null }]), /X: The pattern overlaps/);
+});
+
+test('with joints, the marked line plus the listed allowances is the cut line', () => {
+  const joints = { seam: { type: 'lap', size: 20 }, joint: { type: 'gap', size: 4 }, end1: { type: 'lap', size: 15 } };
+  for (const p of [{ mode: 'miter' }, { mode: 'transition' }]) {
+    const r = evaluatePart({ ...defaultParams(), ...p, joints });
+    for (const flat of r.flats) {
+      const rows = coordinates(flat), list = allowanceRows(flat, rows, r.params.joints);
+      const perimeter = (e) => { let s = 0; for (let i = e.from; i !== e.to; i = (i + 1) % flat.outline.length) { const a = flat.outline[i], b = flat.outline[(i + 1) % flat.outline.length]; s += Math.hypot(a[0] - b[0], a[1] - b[1]); } return s; };
+      // Net area grown by each edge's width comes to the cut area, but for the corners.
+      const added = flat.edges.reduce((t, e) => t + perimeter(e) * edgeGrowth(e.id, r.params.joints).d, 0);
+      assert.ok(Math.abs(flat.area - flat.netArea - added) < 0.12 * Math.abs(added) + 2000, `${flat.tag}: ${flat.area - flat.netArea} vs ${added}`);
+      assert.equal(list.length, flat.edges.filter((e) => edgeGrowth(e.id, r.params.joints).d).length);
+      assert.ok(list.length, flat.tag);
+      const text = textOf(markoutPDF([{ flat, plan: planFor(r, flat), joints: r.params.joints }]));
+      assert.ok(text.some((t) => t.startsWith('Then draw the cut line')));
+      for (const e of list) assert.ok(text.includes(`${Math.abs(e.d)} mm ${e.d > 0 ? 'outside' : 'inside'}`), e.where);
+    }
+  }
+  assert.deepEqual(allowanceRows(evaluatePart(defaultParams()).flats[0], [], undefined), []);
 });

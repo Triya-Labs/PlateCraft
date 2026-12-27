@@ -7,7 +7,7 @@ import { buildHopper, HOPPER } from '../core/shapes/tubes.js';
 import { TUBE_SPLITS } from '../core/flat/panels.js';
 import { deg } from '../core/shapes/common.js';
 import { size, angle, choice, heading, actions, SIZE_REF } from './fields.js';
-import { flatPart, metalTab, joints, card, degrees, table, PLATE } from './shared.js';
+import { measureBox, flatPart, metalTab, joints, card, degrees, table, PLATE } from './shared.js';
 
 const collar = (p) => p.hopper.skirt1 > 0 || p.hopper.skirt2 > 0;
 const CORNERS = ['Front left', 'Front right', 'Back right', 'Back left'];
@@ -19,6 +19,14 @@ export const hopper = {
   family: 'hopper',
   keywords: ['pyramid', 'chute', 'bin', 'silo outlet', 'dust collector', 'funnel', 'bulk', 'grain'],
   defaults: HOPPER,
+  /** The taper, and any straight collars at their own size. */
+  measure({ data: d, params }) {
+    const { offX, offY, skirt1, skirt2 } = params.hopper;
+    const taper = Math.hypot(Number(offX), Number(offY), d.height), c1 = Number(skirt1), c2 = Number(skirt2);
+    const m = measureBox(params, [[d.w1, d.h1], [d.w2, d.h2]], taper);
+    const area = ((m.ends[0] + m.ends[1]) / 2) * taper + m.ends[0] * c1 + m.ends[1] * c2;
+    return { ...m, length: taper + c1 + c2, area };
+  },
   choices: { sizeRef: ['id', 'mean', 'od'], by: ['height', 'wall', 'valley'], split: ['one', 'halves', 'cover', 'panels'] },
   required: ['w1', 'h1', 'w2', 'h2', 'height', 'angle', 'offX', 'offY', 'skirt1', 'skirt2'],
   presets: [

@@ -40,7 +40,7 @@ tiles.forEach((t, i) => {
 });
 
 const b = sheet.bounds();
-sheet.text([b.minx, b.maxy + h * 4], 'OET DUCT TRANSITIONS - GEOMETRY CATALOGUE', h * 2.6, { anchor: 'start', layer: LAYERS.NOTE });
+sheet.text([b.minx, b.maxy + h * 4], 'PLATECRAFT - GEOMETRY CATALOGUE', h * 2.6, { anchor: 'start', layer: LAYERS.NOTE });
 sheet.text([b.minx, b.maxy + h * 1.6], 'PLAN AND ELEVATION OF EVERY BUILT-IN GEOMETRY. NOT TO SCALE BETWEEN TILES.', h * 1.4, { anchor: 'start', layer: LAYERS.NOTE });
 
 const svg = renderSVG(sheet, { palette: PALETTES.light, responsive: false });

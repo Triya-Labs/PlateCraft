@@ -164,7 +164,7 @@ export function noteLines(model, dev) {
   const tilt = p.tiltAngle ? `  TILT ${p.tiltAngle}° @ AZ ${p.tiltAzimuth}°` : '';
   const off = (p.offsetX || p.offsetY) ? `  OFFSET dtX ${p.offsetX} dtY ${p.offsetY}` : '  CONCENTRIC';
   return [
-    `OET DUCT TRANSITION - ${describeShape(p.base).toUpperCase()}  TO  ${describeShape(p.top).toUpperCase()}  (${sizeRefName(p.sizeRef).toUpperCase()} SIZES)`,
+    `PLATECRAFT DUCT TRANSITION - ${describeShape(p.base).toUpperCase()}  TO  ${describeShape(p.top).toUpperCase()}  (${sizeRefName(p.sizeRef).toUpperCase()} SIZES)`,
     `HEIGHT ${p.height}${off}${tilt}   DIVISIONS N=${p.divisions}   ROUND ENDS ${p.roundEnds === 'chord' ? 'FACETED (CHORD GIRTH)' : 'TRUE ARC GIRTH'}   PIECES ${dev.pieces.length}   SEAM AT ${dev.seam.stationName}`,
     `SURFACE AREA ${m.areaM2.toFixed(4)} M2   MATERIAL t=${p.thickness} mm   WEIGHT ${m.weight.toFixed(2)} kg (incl. ${p.allowance}% allowance)`,
     'ALL DIMENSIONS ARE TRUE LENGTHS IN MILLIMETRES - PLOT AT 1:1 - PATTERN IS ON THE MID-THICKNESS SURFACE',
@@ -179,7 +179,7 @@ function titleBlock(sheet, model, dev, total, h, nNotes) {
   const p = model.params;
   const m = model.metrics;
   const rows = [
-    ['PROJECT', 'OET - OPEN ENGINEERING TOOLS'],
+    ['MADE WITH', 'PLATECRAFT - OPENENGTOOLS.COM'],
     ['DRAWING', 'DUCT TRANSITION - FLAT PATTERN DEVELOPMENT'],
     ['BASE', describeShape(p.base).toUpperCase()],
     ['TOP', describeShape(p.top).toUpperCase()],

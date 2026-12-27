@@ -6,7 +6,7 @@
 import { buildBranch, BRANCH } from '../core/shapes/branch.js';
 import { NPS_OD } from '../core/miter.js';
 import { size, angle, choice, list, heading, SIZE_REF } from './fields.js';
-import { flatPart, metalTab, joints, divisionsField, card, ordinateSection, PLATE } from './shared.js';
+import { measureRound, flatPart, metalTab, joints, divisionsField, card, ordinateSection, PLATE } from './shared.js';
 
 const pipeSize = (key, label) => list(key, label, [['', 'Other size'], ...NPS_OD.map(([n, od]) => [od, `NPS ${n} (${od} mm)`])], {
   apply: (q, v) => { if (v !== '') { q.branch[key.split('.')[1]] = Number(v); q.branch.sizeRef = 'od'; } },
@@ -19,6 +19,13 @@ export const branch = {
   family: 'junction',
   keywords: ['tee', 'lateral', 'saddle', 'fishmouth', 'cope', 'nozzle', 'stub', 'notch', 'pipe'],
   defaults: BRANCH,
+  /** The branch along its centre line from the face of the main, and the main when it is cut from plate too. */
+  measure({ data: d, params: { branch: b, thickness } }) {
+    const more = (t) => ({ od: 0, mean: 1, id: 2 }[b.sizeRef] || 0) * (Number(t) || 0);
+    const D = b.main + more(b.mainT), length = b.reach - Math.sqrt(Math.max(0, (D / 2) ** 2 - b.offset ** 2)) / Math.sin(d.beta);
+    const m = measureRound([1, 1].map(() => b.branch + more(thickness)), length);
+    return b.hole === 'plate' ? { ...m, area: m.ends[0] * length + Math.PI * D * b.mainLength } : m;
+  },
   choices: {
     sizeRef: ['id', 'mean', 'od'], fit: ['on', 'in'], seam: ['heel', 'side', 'crotch'], surface: ['neutral', 'outside'], hole: ['template', 'plate'],
   },

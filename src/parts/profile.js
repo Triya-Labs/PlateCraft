@@ -27,10 +27,10 @@ export const profile = {
     { id: 'profile-z', title: 'Z section', own: form('z'), thickness: 2 },
     { id: 'profile-lipped', title: 'Lipped channel', own: form('c'), thickness: 2 },
     { id: 'profile-hat', title: 'Hat section', own: form('hat'), thickness: 1.5 },
-    { id: 'profile-hem', title: 'Edge trim with hems', own: { form: 'custom', legs: [40, 60], turns: [100], hem1: 12, hem2: 12, length: 2000 }, thickness: 0.8 },
+    { id: 'profile-hem', title: 'Edge trim with hems', own: { form: 'custom', legs: [40, 60], turns: [100], hem1: 12, hem2: 12, length: 500 }, thickness: 0.8 },
   ],
   tabs: [['size', 'Sizes'], ['hem', 'Hems'], ['metal', 'Metal']],
-  camera: { az: -35, el: 28 },
+  camera: { az: -76, el: 15 },
   name: ({ profile: p }) => NAMES[p.form] || NAMES.custom,
 
   fields(p, tab) {

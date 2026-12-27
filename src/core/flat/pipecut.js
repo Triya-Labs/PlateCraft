@@ -34,7 +34,7 @@ export function fitCut(R, ri, ro, a, beta, offset) {
 }
 
 /** Position of the largest value of a concave function on [a, b]. */
-function peak(f, a, b) {
+export function peak(f, a, b) {
   const g = (Math.sqrt(5) - 1) / 2;
   let lo = a, hi = b;
   for (let i = 0; i < 60 && hi - lo > 1e-9; i++) {

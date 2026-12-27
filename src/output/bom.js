@@ -22,12 +22,14 @@ const cutLength = (p) => [p.outline, ...p.holes].reduce((s, r) => s + ringLength
 
 /**
  * @param {Record<string, any>[]} parts flat parts; `extra` is a % added to the weight for joints not drawn on the outline
- * @returns {{groups:Record<string, any>[], qty:number, area:number, weight:number}} areas in m², weights in kg
+ * @returns {{groups:Record<string, any>[], qty:number, area:number, weight:number, templates:Record<string, any>[]}} areas in m², weights in kg.
+ *   `templates` are paper strips for marking existing pipe: they take no metal and are only listed
  */
 export function plateBOM(parts) {
-  const groups = new Map();
+  const groups = new Map(), templates = [];
   for (const part of parts) {
     if (part.problem) throw new Error(`${part.tag}: ${part.problem}`);
+    if (part.template) { templates.push(part); continue; }
     const key = groupKey(part);
     if (!groups.has(key)) {
       groups.set(key, { key, material: materialName(part), thickness: part.thickness, density: part.density, rows: [], parts: [], qty: 0, area: 0, weight: 0, cut: 0, pierces: 0 });
@@ -37,7 +39,7 @@ export function plateBOM(parts) {
     const weight = flatWeight(part) * (1 + (part.extra || 0) / 100);
     const b = blankOf(part);
     g.rows.push({
-      tag: part.tag, name: part.name, qty: part.qty, hand: part.hand, template: !!part.template,
+      tag: part.tag, name: part.name, qty: part.qty, hand: part.hand,
       l: b.l, w: b.w, area, weight, areaAll: area * part.qty, weightAll: weight * part.qty,
     });
     g.parts.push(part);
@@ -47,7 +49,7 @@ export function plateBOM(parts) {
   }
   const list = [...groups.values()].sort((a, b) => a.material.localeCompare(b.material) || a.thickness - b.thickness);
   const sum = (k) => list.reduce((s, g) => s + g[k], 0);
-  return { groups: list, qty: sum('qty'), area: sum('area'), weight: sum('weight') };
+  return { groups: list, qty: sum('qty'), area: sum('area'), weight: sum('weight'), templates };
 }
 
 export function defaultRates() {
@@ -146,6 +148,7 @@ export function bomCSV(bom, nests = {}, cost = null, about = {}) {
     row(g.material, g.thickness, g.qty, g.area, g.weight, g.cut, ...(n ? [n.count, n.options.length, n.options.width, n.use * 100, n.tooBig.map((t) => t.part.tag).join(' '), n.sheets.filter((s) => s.offcut).map((s) => s.offcut).join(' ')] : ['', '', '', '', '', '']));
   }
   row('All', '', bom.qty, bom.area, bom.weight);
+  if (templateLine(bom)) row(templateLine(bom));
   if (cost) {
     L.push('');
     row('Cost', about.currency || '');
@@ -157,7 +160,9 @@ export function bomCSV(bom, nests = {}, cost = null, about = {}) {
   return `\uFEFF${L.join('\r\n')}`;
 }
 
-const note = (r) => [r.hand === 'pair' ? 'half to the other hand' : '', r.template ? 'template for existing pipe' : ''].filter(Boolean).join('; ');
+const note = (r) => (r.hand === 'pair' ? 'half to the other hand' : '');
+/** Paper strips in the list, in words. */
+export const templateLine = (bom) => (bom.templates?.length ? `Paper templates, no metal needed: ${bom.templates.map((t) => t.tag).join(', ')}. Print them full size.` : '');
 
 const COLS = [
   { k: 'Tag', w: 26 }, { k: 'Part', w: 78 }, { k: 'Qty', w: 14, end: true }, { k: 'Blank', w: 47, end: true },
@@ -213,6 +218,7 @@ export function bomPDF(bom, nests = {}, cost = null, about = {}) {
     }
     y -= 4;
   }
+  if (templateLine(bom)) { room(8); pg.text(M, y, fitText(templateLine(bom), 3.6, W - 2 * M), 3.6); y -= 8; }
   if (bom.groups.length > 1) { room(8); pg.text(M, y, `Whole job: ${bom.qty} pieces, ${formatArea(bom.area, unit)}, ${formatWeight(bom.weight, wu, 2)}`, 4, { bold: true }); y -= 9; }
   if (cost) {
     const gaps = costGaps(cost);

@@ -1,7 +1,7 @@
 {
-  "name": "oet-duct-transitions",
-  "version": "1.1.0",
-  "description": "OET Duct Transitions - fabrication-ready flat pattern development for HVAC duct transitions and miter bends (PWA, offline, zero runtime dependencies).",
+  "name": "platecraft",
+  "version": "2.0.0",
+  "description": "PlateCraft - flat patterns, marking-out steps and cut files for sheet and plate (PWA, offline, zero runtime dependencies).",
   "type": "module",
   "private": true,
   "scripts": {
@@ -13,7 +13,7 @@
     "test:e2e": "node tests/e2e/run-e2e.mjs",
     "icons": "node tools/make-icons.mjs",
     "help": "node tools/make-help.mjs",
-    "help:shots": "node tools/help/shots.mjs && node tools/make-help.mjs",
+    "help:shots": "node tools/help/shots.mjs",
     "catalogue": "node tools/make-catalogue.mjs",
     "lint": "eslint .",
     "check:live": "node tools/check-live.mjs",

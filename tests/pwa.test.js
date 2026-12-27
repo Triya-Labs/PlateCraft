@@ -106,7 +106,7 @@ test('the Cloudflare Pages build ships the shell and stamps the service worker',
   for (const f of ['tests', 'docs', 'tools', 'legacy', 'package.json', 'node_modules']) assert.ok(!existsSync(dist(f)), `dist/${f} should not ship`);
   const sw = readFileSync(dist('sw.js'), 'utf8');
   const v = /const CACHE_VERSION = '([^']+)'/.exec(sw)[1];
-  assert.match(v, /^oet-duct-\d+\.\d+\.\d+-[0-9a-f]{10}$/, 'cache name carries version and content hash');
+  assert.match(v, /^platecraft-\d+\.\d+\.\d+-[0-9a-f]{10}$/, 'cache name carries version and content hash');
   for (const m of sw.matchAll(/'\.\/([^']+)'/g)) if (m[1]) assert.ok(existsSync(dist(m[1])), `precached ${m[1]} missing from dist`);
   const headers = readFileSync(dist('_headers'), 'utf8');
   assert.ok(/\/sw\.js\s*\n\s*Cache-Control: no-cache/.test(headers), 'service worker is never cached');

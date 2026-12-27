@@ -140,7 +140,7 @@ export function miterNoteLines(model, dev) {
     ? `ROUND ${m.sizeRef.toUpperCase()} ${fmtN(m.d)}`
     : `RECT ${fmtN(m.w)} x ${fmtN(m.h)}${m.r ? ` R${fmtN(m.r)}` : ''} (${m.sizeRef.toUpperCase()})`;
   return [
-    `OET MITER BEND - ${size}  R=${fmtN(m.radius)}  ANGLE ${fmtN(m.angle)}DEG  ${m.pieces} PIECES  CUT ANGLE ${mt.alphaDeg.toFixed(3)}DEG`,
+    `PLATECRAFT MITER BEND - ${size}  R=${fmtN(m.radius)}  ANGLE ${fmtN(m.angle)}DEG  ${m.pieces} PIECES  CUT ANGLE ${mt.alphaDeg.toFixed(3)}DEG`,
     `PATTERN SURFACE: ${m.surface === 'outside' ? `OUTSIDE (WRAP TEMPLATE) GIRTH ${mt.girth.toFixed(1)}` : `NEUTRAL (MID-THICKNESS) GIRTH ${mt.girth.toFixed(1)}`}   SEAM AT ${dev.seam.stationName.toUpperCase()}   t=${p.thickness} mm`,
     `${mt.centreToFace === null ? `CENTRE TO CENTRE ${mt.centreToCentre.toFixed(1)}` : `CENTRE TO FACE ${mt.centreToFace.toFixed(1)}`}   PIPE LENGTH NESTED ${mt.pipeLength.toFixed(0)}   WELD/JOINT ${mt.jointWeld.toFixed(0)}   WEIGHT ${mt.weight.toFixed(2)} kg`,
     'ALL DIMENSIONS ARE TRUE LENGTHS IN MILLIMETRES - PLOT AT 1:1 - NUMBERED LINES ARE ORDINATES (SEE REPORT)',
@@ -154,7 +154,7 @@ function titleBlock(sheet, model, total, h, nNotes) {
   const { m, metrics: mt } = model;
   const p = model.params;
   const rows = [
-    ['PROJECT', 'OET - OPEN ENGINEERING TOOLS'],
+    ['MADE WITH', 'PLATECRAFT - OPENENGTOOLS.COM'],
     ['DRAWING', 'MITER BEND - FLAT PATTERN DEVELOPMENT'],
     ['SECTION', m.section === 'circle' ? `ROUND ${m.sizeRef.toUpperCase()} ${fmtN(m.d)} mm` : `RECT ${fmtN(m.w)} x ${fmtN(m.h)} mm`],
     ['BEND', `R ${fmtN(m.radius)}  ${fmtN(m.angle)} DEG  ${m.pieces} PCS  ALPHA ${mt.alphaDeg.toFixed(3)} DEG`],

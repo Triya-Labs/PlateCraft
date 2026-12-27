@@ -30,7 +30,7 @@ const joinPath = (...parts) => parts.flat().filter((p, i, all) => i === 0 || !sa
  * @param {Record<string, any>} params
  * @param {Record<string, any>} walls `left` and `right` are `{path, name}`
  */
-function cheeked(kind, params, { left, right, h, symmetric, marks = [], notes = [], extra = [], extraMesh, warnings, data }) {
+export function cheeked(kind, params, { left, right, h, symmetric, marks = [], notes = [], extra = [], extraMesh, warnings, data }) {
   const bend = bendOf(params);
   const back = reverseOpen(left.path);
   const contour = [...right.path.slice(0, -1), [...right.path.at(-1).slice(0, 2), 0], ...back.slice(0, -1), [...back.at(-1).slice(0, 2), 0]];

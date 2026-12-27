@@ -12,7 +12,7 @@
 
 import { flattenRing, mirrorPart, ringBounds } from './flat.js';
 import { Drawing } from '../draw/drawing.js';
-import { cutPart, writeCut } from './cut.js';
+import { cutPart, plainName, writeCut } from './cut.js';
 
 export function defaultNestOptions() {
   return {
@@ -382,7 +382,7 @@ export function nestedFiles(result, opts, out) {
     const dw = new Drawing('nest');
     for (const p of s.placed) dw.merge(cutPart({ ...place(p), qty: 1 }, opts));
     return {
-      name: `${out.stem}-${s.offcut ? `offcut${s.offcut}` : `sheet${i + 1 - reused}of${result.count}`}-${mm(s.length)}x${mm(s.width)}mm-${opts.unit === 'in' ? 'in' : 'mm'}.${out.format}`,
+      name: `${plainName(out.stem) || 'job'}-${s.offcut ? `offcut${s.offcut}` : `sheet${i + 1 - reused}of${result.count}`}-${mm(s.length)}x${mm(s.width)}mm-${opts.unit === 'in' ? 'in' : 'mm'}.${out.format}`,
       text: writeCut(dw, out.format, opts),
     };
   });

@@ -341,7 +341,25 @@ test('a folded 3 mm duct has the girth a brake operator works out', () => {
   const m = buildMiter({ ...defaultParams(), ...steel3, miter: { ...defaultMiterParams(), section: 'rect', w: 800, h: 500, sizeRef: 'id', radius: 800 } });
   close(m.metrics.girth, foldedGirth(800, 500), 1e-9, 'mitre duct');
   const seam = buildMiter({ ...m.params, miter: { ...m.m, seam: 'corner' } });
-  close(seam.metrics.girth, foldedGirth(800, 500) + (2 * 4.5 - (Math.PI / 2) * 4.32), 1e-9, 'a seam corner is not a bend');
+  close(seam.metrics.girth, 2600 + 3 * ((Math.PI / 2) * 4.32 - 2 * 3), 1e-9, 'inside girth with three bends: the seam corner is not one');
+});
+
+test('plates welded at a square corner meet along the inside corner line', () => {
+  const box = { kind: 'rect', x: 600, y: 400, radius: 0 }, steel4 = { thickness: 4, bend: { radius: 4, k: 0.44 } };
+  // 600 × 400 outside in 4 mm plate: 592 and 392 inside.
+  const four = transition({ base: box, top: box, sizeRef: 'od', height: 500, pieces: 4, seamStation: 1, ...steel4 }).dev.pieces;
+  assert.deepEqual(four.map((p) => Math.round(p.bounds.w * 1e6) / 1e6).sort(), [392, 392, 592, 592]);
+  // Tapered: walls lean 150 in 500 and 100 in 500, so the angle between them comes from their normals.
+  const top = { kind: 'rect', x: 300, y: 200, radius: 0 };
+  const [n1, n2] = [[0, -500, 100], [500, 0, 150]], cosine = 15000 / (Math.hypot(...n1) * Math.hypot(...n2));
+  const gap = 2 * Math.tan(Math.acos(cosine) / 2);
+  const slope = Math.hypot(500, 100), edge = Math.hypot(slope, 150); // front wall: 600 to 300 over its slope
+  const taper = transition({ base: box, top, sizeRef: 'mean', height: 500, pieces: 4, seamStation: 1, ...steel4 }).dev.pieces;
+  close(Math.max(...taper.map((p) => p.bounds.w)), 600 - (2 * gap * edge) / slope, 1e-9, 'front wall');
+
+  const bend = (more) => developMiter(buildMiter({ ...defaultParams(), ...steel4, miter: { ...defaultMiterParams(), section: 'rect', w: 800, h: 500, sizeRef: 'id', radius: 800, ...more } }));
+  for (const p of bend({ rectSplit: 'panels' }).pieces) close(p.bounds.w, p.panel === 'cheek' ? 800 : 500, 1e-9, p.name);
+  close(bend({ rectSplit: 'panels', sizeRef: 'od', surface: 'outside' }).pieces.find((p) => p.panel === 'cheek').bounds.w, 792, 1e-9, 'template');
 });
 
 test('a zero bend radius means the plate thickness', () => {

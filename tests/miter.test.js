@@ -176,7 +176,7 @@ test('miter exports: DXF, SVG, OBJ, STL, CSV and JSON', () => {
   const model = buildMiter(presetParams('miter-90-5'));
   const dev = developMiter(model);
   const dxf = toDXF(buildMiterSheet(model, dev));
-  assert.ok(dxf.includes('AC1009') && dxf.includes('POLYLINE') && dxf.includes('OET MITER BEND'));
+  assert.ok(dxf.includes('AC1009') && dxf.includes('POLYLINE') && dxf.includes('PLATECRAFT MITER BEND'));
   assert.ok(/\r\n8\r\nMARK\r\n/.test(dxf), 'ordinate lines on their own layer');
   assert.ok(!/NaN|Infinity/.test(dxf));
   // eslint-disable-next-line no-control-regex

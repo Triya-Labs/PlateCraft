@@ -5,7 +5,7 @@
 
 import { buildCylinder, CYLINDER } from '../core/shapes/cylinder.js';
 import { size, angle, choice, heading, SIZE_REF } from './fields.js';
-import { flatPart, metalTab, joints, divisionsField, card, ordinateSection, PLATE } from './shared.js';
+import { measureRound, flatPart, metalTab, joints, divisionsField, card, ordinateSection, PLATE } from './shared.js';
 
 const cut = (p) => p.cylinder.cut1 || p.cylinder.cut2;
 
@@ -16,6 +16,7 @@ export const cylinder = {
   family: 'cone',
   keywords: ['pipe', 'tank', 'tube', 'chimney', 'silo', 'vessel', 'rolled', 'round duct'],
   defaults: CYLINDER,
+  measure: ({ data: d, params }) => measureRound([1, 1].map(() => d.mean + (Number(params.thickness) || 0)), d.length),
   choices: { sizeRef: ['id', 'mean', 'od'], seam: ['high', 'side', 'low'], surface: ['neutral', 'outside'] },
   required: ['d', 'length', 'cut1', 'cut2', 'turn', 'plates'],
   presets: [

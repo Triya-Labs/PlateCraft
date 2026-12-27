@@ -24,6 +24,18 @@ export const flatPart = {
   viewsName: 'Views',
 };
 
+/** For billing: a rectangular duct, from its inside sizes at both ends and its centre-line length. */
+export function measureBox({ thickness }, ends, length) {
+  const out = ends.map((e) => e.map((v) => v + 2 * (Number(thickness) || 0)));
+  const same = out[0].every((v, i) => Math.abs(v - out[1][i]) < 1e-6);
+  return { ends: out.map(([w, h]) => 2 * (w + h)), length, size: (len) => (same ? out.slice(1) : out).map((e) => e.map((v) => len(v)).join(' × ')).join(' to ') };
+}
+
+/** For billing: a round part, from its outside diameter at both ends. */
+export const measureRound = (ends, length) => ({
+  ends: ends.map((d) => Math.PI * d), length, size: (len) => (Math.abs(ends[0] - ends[1]) < 1e-6 ? ends.slice(1) : ends).map((d) => `Ø${len(d)}`).join(' to '),
+});
+
 /** Joints offered on a part; the names say where they are on this shape. */
 export const joints = (names) => Object.entries(names).map(([id, name]) => ({ id, name }));
 

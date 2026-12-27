@@ -112,4 +112,4 @@ function entity(p) {
 
 const samePt = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-9;
 /** DXF R12 text is single-line ASCII; strip anything that would break a group. */
-const sanitize = (s) => String(s).replace(/[\r\n]+/g, ' ').replace(/[^\x20-\x7E]/g, (c) => ({ '°': 'DEG', 'Ø': 'DIA ', '−': '-', '×': 'x', '·': '-', '—': '-', '–': '-', 'θ': 'THETA', 'α': 'ALPHA' }[c] || '?'));
+const sanitize = (s) => String(s).replace(/[\r\n]+/g, ' ').replace(/[^\x20-\x7E]/g, (c) => ({ '°': 'DEG', 'Ø': 'DIA ', '−': '-', '×': 'x', '·': '-', '—': '-', '–': '-', 'θ': 'THETA', 'α': 'ALPHA', '″': '"', '′': '\'', '²': '2', '³': '3' }[c] || '?'));

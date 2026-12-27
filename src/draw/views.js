@@ -12,8 +12,8 @@ import { normalizeShape, sizeRefName } from '../core/profiles.js';
 import { dist2 } from '../core/vec.js';
 
 /**
- * @param {object} model
- * @param {{plan:boolean, elevation:boolean, side:boolean, dims:boolean, titles:boolean}} [opts]
+ * @param {Record<string, any>} model
+ * @param {{plan?:boolean, elevation?:boolean, side?:boolean, dims?:boolean, titles?:boolean}} [opts]
  *        `dims:false` gives the clean outline used for catalogue thumbnails.
  * @returns {Drawing}
  */

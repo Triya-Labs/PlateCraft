@@ -1,0 +1,45 @@
+title: Metal, seams and round ends
+nav: Metal and seams
+group: Making a part
+order: 5
+lead: These settings change the blank as well as the weight, so set them before you mark out.
+
+<h2>Thickness and material</h2>
+<p>Pick a material and a thickness on the <b>Metal</b> tab. For any other metal, type its density. Go by the measured thickness, not the gauge number, because the same gauge is a different thickness in different metals and countries.</p>
+
+<h2>Bends</h2>
+<p>Metal stretches round a bend, so a folded part needs a slightly shorter blank than its sharp-corner sizes suggest. Two settings on the Metal tab control this:</p>
+{{fig bend | A cut through a bent sheet showing the inside radius and the line that keeps its length | The dashed line keeps its length when the metal bends. The K-factor says how deep it lies.}}
+<ul>
+  <li><b>Inside bend radius</b> is the radius your punch leaves. 0 means the same as the thickness.</li>
+  <li><b>K-factor</b> starts at 0.44, a common value for mild steel. Yours depends on the metal, punch and die.</li>
+</ul>
+<p>These settings affect sharp corners that are folded, such as those of a rectangular miter bend. They do not affect rolled parts.</p>
+
+<h3>Find your K-factor from a test bend</h3>
+<ol>
+  <li>Cut a strip exactly 100 mm long and bend it to 90° across the middle.</li>
+  <li>Measure both legs to the outside of the corner and add them together.</li>
+  <li>Work it out, with <i>r</i> as the inside radius and <i>t</i> as the thickness:<br>
+  <b>allowance = 2 × (<i>r</i> + <i>t</i>) − (both legs − 100)</b><br>
+  <b>K = (allowance ÷ 1.571 − <i>r</i>) ÷ <i>t</i></b></li>
+</ol>
+<p>For example, in 3 mm plate with a 3 mm radius the legs might add up to 105.2 mm. The allowance is 12 − 5.2 = 6.8 mm, so K = (6.8 ÷ 1.571 − 3) ÷ 3 = 0.44.</p>
+
+<h2>Your sheet</h2>
+<p>Choose the sheet you have. If a blank is too big, the app says so and offers to split the part when that would make it fit.</p>
+
+<h2>Seams</h2>
+<p>On the <b>Seam</b> tab, choose how many pieces to make and where the first seam goes. On a square to round, put the seam in the middle of a flat side. It is easier to weld there than on a corner.</p>
+<p><b>Seam allowance</b> on the Metal tab adds a percentage to the weight only. It does not add metal to the pattern.</p>
+
+<h2>Round ends: rolled or faceted</h2>
+{{fig roundends | A smooth circle beside one made from straight facets | Rolled follows the true circle. Straight facets cut the corners, so the edge is shorter.}}
+<ul>
+  <li><b>Rolled</b> is the starting choice. The edge is cut to the full circumference, so it fits a pipe or collar of that size.</li>
+  <li><b>Straight facets</b> is for ends pressed in a brake, where the corners sit on the diameter you typed.</li>
+</ul>
+<p>The difference is real. An 800 mm round end made in 16 facets is 16.1 mm shorter round the edge than a true circle.</p>
+
+<h2>Lines round a full circle</h2>
+<p>This sets how many marking lines a round end gets. 16 suits most work. More lines give a smoother curve and take longer to mark.</p>

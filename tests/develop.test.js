@@ -167,7 +167,7 @@ test('extreme but legal geometry still develops', () => {
 
 test('the developed base and top runs equal the chord girths', () => {
   for (const preset of PRESETS) {
-    const model = buildModel(presetParams(preset.id));
+    const model = buildModel({ ...presetParams(preset.id), thickness: 0 }) /* no bend deduction */;
     const dev = developModel(model);
     const run = (piece, ids) => ids.slice(1).reduce((s, id, i) => s + dist2(piece.dev[ids[i]], piece.dev[id]), 0);
     const base = dev.pieces.reduce((s, p) => s + run(p, p.baseIdx), 0);

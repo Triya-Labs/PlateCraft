@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Set the sizes · PlateCraft help</title>
+<meta name="description" content="Tap a size on the drawing or in the list below it, then type.">
+<link rel="icon" href="../../assets/icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../help.css">
+<script src="../help.js"></script>
+</head>
+<body data-root="../">
+<a class="skip" href="#main">Skip to the text</a>
+<header class="bar"><a class="name" href="../">PlateCraft <span>help</span></a><a class="open" href="../../">Open the app</a></header>
+<div class="frame">
+<details class="menu" open><summary>Contents and search</summary><div class="menu-in">
+<div class="find"><label for="q">Search the help</label><input id="q" type="search" autocomplete="off" placeholder="Kerf, seam, cone…"><div id="hits" role="status"></div></div>
+<nav aria-label="Help pages"><h2>Getting started</h2><ul><li><a href="../">Start here</a></li><li><a href="../first-part/">Your first part</a></li></ul><h2>Making a part</h2><ul><li><a href="../shapes/">Find a shape</a></li><li><a href="../sizes/" aria-current="page">Sizes and position</a></li><li><a href="../metal/">Metal and seams</a></li></ul><h2>Onto the metal</h2><ul><li><a href="../marking-out/">Marking out</a></li><li><a href="../cut-files/">Cut files</a></li><li><a href="../printing/">Full-size printing</a></li><li><a href="../plate-list/">Plate list and sheets</a></li></ul><h2>Shapes in detail</h2><ul><li><a href="../rolled/">Cylinders and cones</a></li><li><a href="../transitions/">Transitions</a></li><li><a href="../miter-bends/">Miter bends</a></li><li><a href="../ducts/">Ducts and elbows</a></li><li><a href="../hoppers/">Hoppers</a></li><li><a href="../branches/">Pipe branches</a></li></ul><h2>Good to know</h2><ul><li><a href="../units/">Units and looks</a></li><li><a href="../accuracy/">Accuracy and checks</a></li><li><a href="../offline/">Install and offline</a></li><li><a href="../problems/">Problems and fixes</a></li><li><a href="../words/">Words</a></li></ul></nav></div></details>
+<main id="main"><h1>Set the sizes</h1><p class="lead">Tap a size on the drawing or in the list below it, then type.</p>
+<figure class="shot"><picture><source media="(max-width: 699px)" srcset="../img/keypad-phone.webp" width="390" height="780"><img src="../img/keypad-wide.webp" width="1280" height="760" alt="The keypad open with the drawing above it" loading="lazy"></picture><figcaption>Tap Next to move to the next size, or Done to close the keypad.</figcaption></figure>
+
+<p>If a size cannot work, the app says why beside it and makes no pattern or file until it is fixed. A blank box is never filled in for you.</p>
+
+<h2 id="inside-middle-or-outside">Inside, middle or outside</h2>
+<p>Metal has thickness, so “400 diameter” can mean three different pipes. Tell the app which one you measured.</p>
+<figure><div class="scroll"><svg class="fig" viewBox="0 0 360 306" style="--w:360px" role="img" aria-label="A cut through a round wall showing inside, mid-metal and outside diameter"><path class="metal" fill-rule="evenodd" d="M96 104a84 84 0 1 0 168 0a84 84 0 1 0 -168 0ZM120 104a60 60 0 1 0 120 0a60 60 0 1 0 -120 0Z"/><circle class="dash" cx="180" cy="104" r="72"/><path class="thin" d="M120 104L120 232"/><path class="thin" d="M240 104L240 232"/><path class="dm" d="M120 226L240 226"/><path class="dm" d="M120 220L120 232"/><path class="dm" d="M240 220L240 232"/><text x="180" y="219" text-anchor="middle">Inside</text><path class="thin" d="M108 104L108 266"/><path class="thin" d="M252 104L252 266"/><path class="dm" d="M108 260L252 260"/><path class="dm" d="M108 254L108 266"/><path class="dm" d="M252 254L252 266"/><text x="180" y="253" text-anchor="middle">Mid-metal</text><path class="thin" d="M96 104L96 300"/><path class="thin" d="M264 104L264 300"/><path class="dm" d="M96 294L264 294"/><path class="dm" d="M96 288L96 300"/><path class="dm" d="M264 288L264 300"/><text x="180" y="287" text-anchor="middle">Outside</text></svg></div><figcaption>The same pipe measured three ways.</figcaption></figure>
+<div class="scroll" tabindex="0"><table>
+  <tr><th>Choose</th><th>When</th></tr>
+  <tr><td>Inside</td><td>The part must fit over something, or the drawing gives the clear opening</td></tr>
+  <tr><td>Outside</td><td>The part must fit inside something, or the pipe is sold by outside diameter</td></tr>
+  <tr><td>Mid-metal</td><td>The drawing already allows for thickness, or the metal is so thin it does not matter</td></tr>
+</table></div>
+<p>In 1 mm sheet the difference is small. In 3 mm plate, typing an inside size as mid-metal makes a round end 9.4 mm short.</p>
+
+<h2 id="move-the-top-opening">Move the top opening</h2>
+<p>Use the <b>Position</b> tab. <b>Centre</b>, <b>Flat bottom</b> and <b>Flat side</b> line it up in one tap.</p>
+<figure><div class="scroll"><svg class="fig" viewBox="0 0 420 172" style="--w:420px" role="img" aria-label="Three side views of a reducer: centred, flat bottom and shifted"><path class="metal" d="M20 130L120 130L95 40L45 40Z"/><path class="dash" d="M70 140L70 120"/><path class="dash" d="M70 50L70 28"/><text x="70" y="162" text-anchor="middle">Centre</text><path class="metal" d="M160 130L260 130L210 40L160 40Z"/><path class="dash" d="M210 140L210 120"/><path class="dash" d="M185 50L185 28"/><text x="210" y="162" text-anchor="middle">Flat bottom</text><path class="metal" d="M300 130L400 130L392 40L342 40Z"/><path class="dash" d="M350 140L350 120"/><path class="dash" d="M367 50L367 28"/><text x="350" y="162" text-anchor="middle">Shifted</text></svg></div><figcaption>Centred, flat on the bottom, and shifted by a measured amount.</figcaption></figure>
+<ul>
+  <li><b>Shift sideways</b> and <b>Shift front to back</b> are measured from the centre of the bottom opening to the centre of the top one.</li>
+  <li><b>Slope</b> tilts the top opening. Its own sizes stay true, measured along the slope.</li>
+  <li><b>Leans toward</b> is the direction the opening faces, and that edge is the <b>low</b> one. 0° is to the right and 90° is to the back.</li>
+  <li><b>Height</b> is measured straight up to the centre of the top opening, even when it slopes.</li>
+</ul>
+<div class="turn"><a href="../shapes/"><small>Back</small>Find a shape</a><a class="next" href="../metal/"><small>Next</small>Metal and seams</a></div>
+</main><aside class="toc"><p>On this page</p><ul><li><a href="#inside-middle-or-outside">Inside, middle or outside</a></li><li><a href="#move-the-top-opening">Move the top opening</a></li></ul></aside>
+</div>
+</body>
+</html>

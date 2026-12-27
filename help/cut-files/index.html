@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cut files for a machine · PlateCraft help</title>
+<meta name="description" content="A clean outline at true size, for laser, plasma, waterjet, gas, router or a hand torch.">
+<link rel="icon" href="../../assets/icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../help.css">
+<script src="../help.js"></script>
+</head>
+<body data-root="../">
+<a class="skip" href="#main">Skip to the text</a>
+<header class="bar"><a class="name" href="../">PlateCraft <span>help</span></a><a class="open" href="../../">Open the app</a></header>
+<div class="frame">
+<details class="menu" open><summary>Contents and search</summary><div class="menu-in">
+<div class="find"><label for="q">Search the help</label><input id="q" type="search" autocomplete="off" placeholder="Kerf, seam, cone…"><div id="hits" role="status"></div></div>
+<nav aria-label="Help pages"><h2>Getting started</h2><ul><li><a href="../">Start here</a></li><li><a href="../first-part/">Your first part</a></li></ul><h2>Making a part</h2><ul><li><a href="../shapes/">Find a shape</a></li><li><a href="../sizes/">Sizes and position</a></li><li><a href="../metal/">Metal and seams</a></li></ul><h2>Onto the metal</h2><ul><li><a href="../marking-out/">Marking out</a></li><li><a href="../cut-files/" aria-current="page">Cut files</a></li><li><a href="../printing/">Full-size printing</a></li><li><a href="../plate-list/">Plate list and sheets</a></li></ul><h2>Shapes in detail</h2><ul><li><a href="../rolled/">Cylinders and cones</a></li><li><a href="../transitions/">Transitions</a></li><li><a href="../miter-bends/">Miter bends</a></li><li><a href="../ducts/">Ducts and elbows</a></li><li><a href="../hoppers/">Hoppers</a></li><li><a href="../branches/">Pipe branches</a></li></ul><h2>Good to know</h2><ul><li><a href="../units/">Units and looks</a></li><li><a href="../accuracy/">Accuracy and checks</a></li><li><a href="../offline/">Install and offline</a></li><li><a href="../problems/">Problems and fixes</a></li><li><a href="../words/">Words</a></li></ul></nav></div></details>
+<main id="main"><h1>Cut files for a machine</h1><p class="lead">A clean outline at true size, for laser, plasma, waterjet, gas, router or a hand torch.</p>
+<figure class="shot"><picture><source media="(max-width: 699px)" srcset="../img/cut-phone.webp" width="390" height="780"><img src="../img/cut-wide.webp" width="1280" height="760" alt="The cut file options" loading="lazy"></picture><figcaption>Pick your cutting method first. It sets a sensible gap between parts.</figcaption></figure>
+
+<h2 id="save-a-cut-file">Save a cut file</h2>
+<ol>
+  <li>Choose your <b>cutting method</b>.</li>
+  <li>Choose <b>DXF</b> for most CNC software, or <b>SVG</b> if yours asks for it.</li>
+  <li>Choose the <b>file unit</b> your machine works in.</li>
+  <li>Download it, and check one size in your cutting software before you cut.</li>
+</ol>
+
+<h2 id="options">Options</h2>
+<div class="scroll" tabindex="0"><table>
+  <tr><th>Option</th><th>What it does</th></tr>
+  <tr><td>Gap between parts</td><td>Leave it blank to use the usual gap for your method. It is never less than the metal thickness unless you type a smaller one</td></tr>
+  <tr><td>Fold marks</td><td>Leaves them out, adds a short mark at each end, or draws full lines</td></tr>
+  <tr><td>Part tag as text</td><td>Writes the part name on the metal</td></tr>
+  <tr><td>Repeat each part by its quantity</td><td>Draws every copy, so two of a part appear twice</td></tr>
+  <tr><td>One file for each part</td><td>Saves the parts separately in a ZIP</td></tr>
+</table></div>
+
+<h2 id="layers">Layers</h2>
+<div class="scroll" tabindex="0"><table>
+  <tr><th>Layer</th><th>Holds</th></tr>
+  <tr><td>CUT</td><td>Outlines and holes</td></tr>
+  <tr><td>BEND</td><td>Bend lines only</td></tr>
+  <tr><td>MARK</td><td>Marking lines on faces that stay flat</td></tr>
+  <tr><td>TEXT</td><td>Part tags</td></tr>
+</table></div>
+
+<h2 id="which-dxf">Which DXF</h2>
+<p>Use the <b>cut file</b> for the machine. The <b>pattern drawing</b> further down the same screen has lengths, notes and a title block, so it is for reading, not cutting.</p>
+
+<h2 id="kerf">Kerf</h2>
+<p>The outline is true size. Set the kerf in your cutting software, because it knows your nozzle and speed.</p>
+<p>For a hand torch or grinder there is no software to do that, so you can type a kerf and the line moves out by half of it. The file name and the layer then say so. Do not correct for kerf a second time.</p>
+<div class="turn"><a href="../marking-out/"><small>Back</small>Marking out</a><a class="next" href="../printing/"><small>Next</small>Full-size printing</a></div>
+</main><aside class="toc"><p>On this page</p><ul><li><a href="#save-a-cut-file">Save a cut file</a></li><li><a href="#options">Options</a></li><li><a href="#layers">Layers</a></li><li><a href="#which-dxf">Which DXF</a></li><li><a href="#kerf">Kerf</a></li></ul></aside>
+</div>
+</body>
+</html>

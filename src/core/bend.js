@@ -12,6 +12,8 @@
  * @module core/bend
  */
 
+import { formatter, lengthText } from './units.js';
+
 /** Common starting K-factor for air bending mild steel. Not a substitute for a test bend. */
 export const DEFAULT_K = 0.44;
 
@@ -36,4 +38,20 @@ export const outsideSetback = (angle, r, t) => setback(angle, r, t);
 export function bendDeduction(angle, r, t, k = DEFAULT_K, ref = 'od') {
   const s = { id: insideSetback(angle, r), mean: midSetback(angle, r, t), od: outsideSetback(angle, r, t) }[ref];
   return 2 * s - bendAllowance(angle, r, t, k);
+}
+
+/** One line for drawings and reports: what the corners were developed with. `fmt` is a formatter() from core/units.js. */
+export function bendNote(params, fmt = formatter()) {
+  const { r, k } = bendOf(params);
+  return `BENDS: INSIDE RADIUS ${lengthText(r, fmt.units.length, 2, 64)}, K ${+k.toFixed(3)} - CONFIRM K WITH A TEST BEND`;
+}
+
+/**
+ * Bend settings of a part: inside radius, thickness and K-factor. A radius left
+ * at zero means "same as the thickness", the usual choice for air bending.
+ */
+export function bendOf(params) {
+  const t = Math.max(0, Number(params.thickness) || 0);
+  const r = Number(params.bend?.radius), k = Number(params.bend?.k);
+  return { t, r: r > 0 ? r : t, k: k > 0 && k <= 1 ? k : DEFAULT_K };
 }

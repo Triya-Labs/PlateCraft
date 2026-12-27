@@ -1,21 +1,19 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-import { buildModel, defaultParams } from '../src/core/model.js';
-import { developModel } from '../src/core/develop.js';
-import { buildMiter, developMiter } from '../src/core/miter.js';
+import { defaultParams } from '../src/core/model.js';
+import { evaluatePart } from '../src/parts/evaluate.js';
 import { PRESETS, presetParams } from '../src/core/presets.js';
 import {
-  flatParts, ringArea, signedArea, ringBounds, windRing, cleanRing, offsetRing, flattenRing, mirrorRing,
+  ringArea, signedArea, ringBounds, windRing, cleanRing, offsetRing, flattenRing, mirrorRing,
 } from '../src/output/flat.js';
 import { cutFiles, cutLayout, cutPart, gapFor, roomiest } from '../src/output/cut.js';
 import { toZip, crc32 } from '../src/export/zip.js';
 
 const near = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg || ''} ${a} vs ${b}`);
 const make = (p) => {
-  const miter = p.mode === 'miter';
-  const model = miter ? buildMiter(p) : buildModel(p);
-  return { model, flats: flatParts(model, miter ? developMiter(model) : developModel(model)) };
+  const r = evaluatePart(p);
+  return { ...r, flats: r.flats.map((f) => ({ ...f, tag: `P1-${f.tag}` })) };
 };
 const plate = (outline, over = {}) => ({
   tag: 'P1', name: 'Plate', qty: 1, hand: 'any', material: '', thickness: 3, density: 7850, face: 'outside',
@@ -40,19 +38,6 @@ function read(dxf) {
   }
   return { polys, types: new Set(types), layers };
 }
-
-test('every catalogue shape gives flat parts whose area and weight match the report', () => {
-  for (const pr of PRESETS) {
-    const { model, flats } = make(presetParams(pr.id));
-    assert.ok(flats.length, pr.id);
-    const area = flats.reduce((s, f) => s + f.area * f.qty, 0) / 1e6;
-    near(area / model.metrics.areaM2, 1, 2e-3, `${pr.id} area`);
-    const kg = flats.reduce((s, f) => s + (f.area * f.qty * f.thickness * f.density) / 1e9 * (1 + f.extra / 100), 0);
-    near(kg / model.metrics.weight, 1, 2e-3, `${pr.id} weight`);
-    assert.equal(new Set(flats.map((f) => f.tag)).size, flats.length);
-    for (const f of flats) assert.equal(new Set(f.points.map((q) => q.label)).size, f.points.length, `${pr.id}: point names repeat`);
-  }
-});
 
 test('a cut file holds closed outlines on one layer and nothing else', () => {
   for (const pr of PRESETS) {

@@ -41,8 +41,8 @@ export function summaryCards(model, dev) {
     { k: 'Surface area', v: m.areaM2.toFixed(4), u: 'm²', hint: 'Neutral (mid-thickness) surface' },
     { k: `Weight @ ${p.thickness} mm`, v: m.weight.toFixed(2), u: 'kg', accent: true, hint: `${m.unitWeight.toFixed(2)} kg/m² · ${p.allowance}% allowance` },
     { k: 'Enclosed volume', v: m.volume.toFixed(4), u: 'm³', hint: 'Faceted solid between the two openings' },
-    { k: 'Base free area', v: m.baseArea.toFixed(4), u: 'm²', hint: `Inside the sheet · pattern girth ${m.baseGirth.toFixed(1)} mm` },
-    { k: 'Top free area', v: m.topArea.toFixed(4), u: 'm²', hint: `Inside the sheet · pattern girth ${m.topGirth.toFixed(1)} mm` },
+    { k: 'Base free area', v: m.baseArea.toFixed(4), u: 'm²', hint: `Inside the sheet · mid-thickness girth ${m.baseGirth.toFixed(1)} mm` },
+    { k: 'Top free area', v: m.topArea.toFixed(4), u: 'm²', hint: `Inside the sheet · mid-thickness girth ${m.topGirth.toFixed(1)} mm` },
     { k: 'Facet shortfall', v: Math.max(1e-9, m.baseFacetLoss, m.topFacetLoss).toFixed(2), u: '%', accent: Math.max(m.baseFacetLoss, m.topFacetLoss) > 1.5, hint: `Pattern girth vs true perimeter at N = ${p.divisions}` },
     { k: 'Elements', v: String(m.triangleCount), u: 'triangles', hint: `${m.bendCount} real fold lines · max ${m.maxBend.toFixed(1)}°` },
     { k: 'Max side taper', v: m.maxSlopeDeg.toFixed(1), u: '° from vertical', hint: 'Steepest element; keep under ~30° for low pressure drop' },
@@ -70,7 +70,7 @@ export function maxDevError(pieces) {
     for (const t of piece.tris) {
       const [a, b, c] = t.v;
       for (const [u, v] of [[a, b], [b, c], [c, a]]) {
-        const p = piece.dev[u], q = piece.dev[v];
+        const p = piece.netDev?.[u], q = piece.netDev?.[v];
         if (!p || !q) continue;
         max = Math.max(max, Math.abs(dist2(p, q) - dist3(piece.lverts[u], piece.lverts[v])));
       }

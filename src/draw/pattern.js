@@ -5,6 +5,7 @@
  * @module draw/pattern
  */
 
+import { bendNote } from '../core/bend.js';
 import { Drawing, LAYERS } from './drawing.js';
 import { dimAligned, dimH, dimV, dimStyle, edgeLabel, fmtLen } from './dims.js';
 import { pieceInteriorLines } from '../core/develop.js';
@@ -15,9 +16,9 @@ import { dist2 } from '../core/vec.js';
 export const DIM_MODES = ['none', 'labels', 'full'];
 
 /**
- * @param {object} model
- * @param {{pieces:object[], seam:object}} dev
- * @param {object} [opts]
+ * @param {Record<string, any>} model
+ * @param {{pieces:Record<string, any>[], seam:Record<string, any>}} dev
+ * @param {Record<string, any>} [opts]
  * @returns {Drawing}
  */
 export function buildPatternSheet(model, dev, opts = {}) {
@@ -91,7 +92,7 @@ export function buildPiece(model, piece, o = {}) {
     edgeLabel(dw, s1[0], s1[1], fmtLen(dist2(s1[0], s1[1])), h * 0.85, LAYERS.TEXT);
     edgeLabel(dw, s2[0], s2[1], fmtLen(dist2(s2[0], s2[1])), h * 0.85, LAYERS.TEXT);
     const c = centroid2(piece.outline);
-    const tag = ([a, b2], name) => { // beside the seam edge, on the outside of the blank
+    const tag = (/** @type {any[]} */ [a, b2], /** @type {string} */ name) => { // beside the seam edge, on the outside of the blank
       const mx = (a[0] + b2[0]) / 2, my = (a[1] + b2[1]) / 2, L = dist2(a, b2) || 1;
       let nx = -(b2[1] - a[1]) / L, ny = (b2[0] - a[0]) / L;
       if (nx * (mx - c[0]) + ny * (my - c[1]) < 0) { nx = -nx; ny = -ny; }
@@ -167,6 +168,7 @@ export function noteLines(model, dev) {
     `HEIGHT ${p.height}${off}${tilt}   DIVISIONS N=${p.divisions}   ROUND ENDS ${p.roundEnds === 'chord' ? 'FACETED (CHORD GIRTH)' : 'TRUE ARC GIRTH'}   PIECES ${dev.pieces.length}   SEAM AT ${dev.seam.stationName}`,
     `SURFACE AREA ${m.areaM2.toFixed(4)} M2   MATERIAL t=${p.thickness} mm   WEIGHT ${m.weight.toFixed(2)} kg (incl. ${p.allowance}% allowance)`,
     'ALL DIMENSIONS ARE TRUE LENGTHS IN MILLIMETRES - PLOT AT 1:1 - PATTERN IS ON THE MID-THICKNESS SURFACE',
+    ...(dev.pieces.some((q) => q.bends) ? [bendNote(p)] : []),
     'SOLID = CUT LINE   LAYER BEND = FOLD   LAYER MARK = LAYOUT LINE ON A FLAT FACE, DO NOT BEND   S1,S2 = SEAM EDGES',
     'PATTERN IS VIEWED FROM INSIDE THE DUCT - FOLD UP UNLESS A LINE IS TAGGED DN (DOWN)',
   ];

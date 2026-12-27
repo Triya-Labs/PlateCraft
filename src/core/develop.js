@@ -13,7 +13,8 @@
 
 import { dist3, dist2, triArea } from './vec.js';
 import { seamCuts, foldAcross, FLAT_FOLD_DEG } from './model.js';
-import { STATION_NAMES } from './profiles.js';
+import { STATION_NAMES, normalizeShape } from './profiles.js';
+import { bendDeduction, bendOf } from './bend.js';
 
 /**
  * Intersection of circles (u, du) and (v, dv), picking the solution on the
@@ -42,7 +43,7 @@ export function arcIntersect(u, du, v, dv, away) {
  * Unroll an ordered, edge-connected triangle list.
  * @param {number[][]} verts 3D vertices
  * @param {number[][]} tris triangles as index triples, consecutive ones sharing an edge
- * @param {{p0:number[], p1:number[], away:number[], seed:number[]}} seed
+ * @param {{p0:number[], p1:number[], away:number[]}} seed
  *        placement of the first triangle's first two vertices
  * @returns {{dev:(number[]|null)[], ok:boolean, placed:number}}
  */
@@ -93,7 +94,7 @@ export function developStrip(verts, tris, seed) {
  * first and last stations are the same point in space but different vertices on
  * the sheet.
  *
- * @param {object} model result of buildModel()
+ * @param {Record<string, any>} model result of buildModel()
  * @returns {{pieces:object[], seam:object, ok:boolean}}
  */
 export function developModel(model) {
@@ -162,7 +163,7 @@ export function developPiece(model, start, span, pi, nPieces) {
     closed: nPieces === 1,
     ok: res.ok && baseIdx.every((i) => res.dev[i]) && topIdx.every((i) => res.dev[i]),
   };
-  if (piece.ok) orientPiece(piece);
+  if (piece.ok) { orientPiece(piece); bendCorners(piece, model); }
   piece.outline = pieceOutline(piece);
   piece.bounds = boundsOf(piece.outline);
   piece.selfOverlap = piece.ok ? polylineSelfIntersects(piece.outline) : false;
@@ -209,6 +210,83 @@ function orientPiece(piece) {
   if (mean(piece.topIdx) < mean(piece.baseIdx)) {
     for (let i = 0; i < d.length; i++) if (d[i]) d[i] = [-d[i][0], -d[i][1]];
   }
+}
+
+/** Is this ring position on a rolled curve (rather than a square corner or a straight side)? */
+function onCurve(shape, region) {
+  const n = normalizeShape(shape);
+  if (n.kind === 'ellipse') return true;
+  if (region.type === 'corner') return n.radii[region.q] > 1e-9;
+  const span = region.q % 2 ? n.x : n.y; // N and S sides run along X
+  return span - n.radii[region.q] - n.radii[(region.q + 3) % 4] < 1e-9;
+}
+
+/**
+ * Take the bend deduction out at every press-brake corner.
+ *
+ * The surface is built with sharp corners at mid-thickness, but metal goes round
+ * a bend by the shorter neutral arc. The difference is a strip of constant width
+ * centred on the fold line, so removing it is a plain shift of everything beyond
+ * the fold. Folds that reach a rolled end are left alone: the curve already has
+ * its true arc length. `netDev` keeps the uncorrected layout.
+ */
+function bendCorners(piece, model) {
+  const { t, r, k } = bendOf(model.params);
+  piece.netDev = piece.dev;
+  piece.bends = 0;
+  if (!(t > 0)) return;
+  const { tris, lverts, dev } = piece;
+  const nb = piece.span + 1;
+  const curved = (i) => onCurve(i < nb ? model.baseShape : model.topShape, model.regions[piece.ringAt[i < nb ? i : i - nb]]);
+  const shift = [[0, 0]];
+  const folds = [];
+  let removed = 0;
+  for (let n = 1; n < tris.length; n++) {
+    const a = tris[n - 1].v, b = tris[n].v;
+    const [u, v] = a.filter((i) => b.includes(i));
+    const { angle } = foldAcross(lverts, a, b, u);
+    let D = 0;
+    if (angle > FLAT_FOLD_DEG && !curved(u) && !curved(v)) D = bendDeduction((angle * Math.PI) / 180, r, t, k, 'mean');
+    const L = dist2(dev[u], dev[v]);
+    let nx = -(dev[v][1] - dev[u][1]) / L, ny = (dev[v][0] - dev[u][0]) / L;
+    const apex = dev[b.find((i) => !a.includes(i))];
+    if ((apex[0] - dev[u][0]) * nx + (apex[1] - dev[u][1]) * ny < 0) { nx = -nx; ny = -ny; }
+    const s = shift[n - 1];
+    shift.push([s[0] - nx * D, s[1] - ny * D]);
+    if (D) { folds.push({ n, u, v }); removed += Math.abs(D); }
+  }
+  piece.bends = folds.length;
+  if (!removed) return;
+
+  const first = new Map(), last = new Map();
+  tris.forEach((q, n) => q.v.forEach((i) => { if (!first.has(i)) first.set(i, n); last.set(i, n); }));
+  const plus = (p, q) => [p[0] + q[0], p[1] + q[1]];
+  const out = dev.slice();
+  for (const [i, n0] of first) {
+    const sa = shift[n0], sb = shift[last.get(i)];
+    const mid = [(sa[0] + sb[0]) / 2, (sa[1] + sb[1]) / 2];
+    out[i] = plus(dev[i], mid);
+    const mine = folds.filter((f) => f.n > n0 && f.n <= last.get(i) && (f.u === i || f.v === i));
+    if (mine.length !== 1) continue;
+    // One fold here: run each neighbouring cut edge on to the bend centre line,
+    // so the edge of each flat face stays exactly where it should be.
+    const other = dev[mine[0].u === i ? mine[0].v : mine[0].u];
+    const f = [other[0] - dev[i][0], other[1] - dev[i][1]];
+    const run = i < nb ? piece.baseIdx : piece.topIdx;
+    const at = run.indexOf(i), end = run.lastIndexOf(i);
+    const ends = [];
+    for (const [j, s] of [[run[at - 1], sa], [run[end + 1], sb]]) {
+      if (j === undefined) continue;
+      const e = [dev[i][0] - dev[j][0], dev[i][1] - dev[j][1]];
+      const den = e[0] * f[1] - e[1] * f[0];
+      if (Math.abs(den) < 1e-9) continue;
+      const w = [mid[0] - s[0], mid[1] - s[1]];
+      const m = (w[0] * f[1] - w[1] * f[0]) / den;
+      ends.push([dev[i][0] + s[0] + e[0] * m, dev[i][1] + s[1] + e[1] * m]);
+    }
+    if (ends.length) out[i] = [ends.reduce((q, p) => q + p[0], 0) / ends.length, ends.reduce((q, p) => q + p[1], 0) / ends.length];
+  }
+  piece.dev = out;
 }
 
 /** Named from the ring positions the piece was actually cut at. */
@@ -311,7 +389,7 @@ export function developmentError(pieces) {
     for (const t of piece.tris) {
       const [a, b, c] = t.v;
       for (const [u, v] of [[a, b], [b, c], [c, a]]) {
-        const p = piece.dev[u], q = piece.dev[v];
+        const p = piece.netDev?.[u], q = piece.netDev?.[v];
         if (!p || !q) continue;
         max = Math.max(max, Math.abs(dist2(p, q) - dist3(piece.lverts[u], piece.lverts[v])));
       }

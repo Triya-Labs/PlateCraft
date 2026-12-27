@@ -1,0 +1,13 @@
+{
+  "compilerOptions": {
+    "allowJs": true,
+    "checkJs": true,
+    "noEmit": true,
+    "strict": false,
+    "target": "es2023",
+    "module": "nodenext",
+    "lib": ["es2023", "dom"],
+    "types": []
+  },
+  "include": ["src/core/**/*.js", "src/parts/**/*.js", "src/draw/**/*.js", "src/export/**/*.js", "src/output/**/*.js", "src/render/**/*.js"]
+}

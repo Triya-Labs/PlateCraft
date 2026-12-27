@@ -1,0 +1,36 @@
+title: Messages and problems
+nav: Problems and fixes
+group: Good to know
+order: 22
+lead: What the app’s messages mean and what to do about them.
+
+<h2>No pattern is shown</h2>
+<table>
+  <tr><th>Message</th><th>What to do</th></tr>
+  <tr><td>Height must be greater than zero</td><td>Type a height. The same goes for any opening size left blank</td></tr>
+  <tr><td>The outside size leaves no opening at this thickness</td><td>The metal is thicker than the part allows. Check the thickness, or whether the size is really an outside one</td></tr>
+  <tr><td>Bend radius R must exceed half the section</td><td>The throat would fold through itself. Use a larger bend radius</td></tr>
+  <tr><td>A 180° bend cannot be made from two pieces</td><td>Use three pieces or more</td></tr>
+  <tr><td>The pattern overlaps itself</td><td>Make it in more pieces, or move the seam</td></tr>
+</table>
+
+<h2>Warnings you can work with</h2>
+<table>
+  <tr><th>Message</th><th>What it means</th></tr>
+  <tr><td>Corner radius does not fit the opening</td><td>The radius was larger than the side allows. The message gives the radius used instead</td></tr>
+  <tr><td>The low side of the tilted top opening falls below the base plane</td><td>The slope is too steep for the height. Add height or reduce the slope</td></tr>
+  <tr><td>The top opening extends past the base footprint</td><td>This may be what you want. Look at the flat pattern for overlaps before cutting</td></tr>
+  <tr><td>8 divisions makes the round end an octagon</td><td>Use 16 or more if it has to meet a round pipe</td></tr>
+  <tr><td>Throat length is too short to fit up and weld comfortably</td><td>Use a larger bend radius or fewer pieces</td></tr>
+</table>
+
+<h2>The part does not fit</h2>
+<ul>
+  <li><b>A round end is loose or tight.</b> Check the inside, mid-metal or outside setting first. It is the most common cause.</li>
+  <li><b>The part is the wrong hand.</b> The blank was marked on the other face. See <a href="../marking-out/#which-face-is-up">which face is up</a>.</li>
+  <li><b>A paper template is slightly big or small.</b> Measure the 100 mm check line. See <a href="../printing/#the-check-line-is-not-100-mm">what to do</a>.</li>
+  <li><b>It is out by the same small amount everywhere.</b> Look at the kerf in your cutting software.</li>
+</ul>
+
+<h2>Report a problem</h2>
+<p>Use the issue link in the app’s top bar. It opens a GitHub form with your part’s sizes already filled in, so you need a GitHub account to send it. Say what you expected and what you measured.</p>

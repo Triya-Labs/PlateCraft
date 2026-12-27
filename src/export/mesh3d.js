@@ -1,5 +1,5 @@
 /**
- * 3D mesh exporters for the constructed transition surface.
+ * 3D mesh exporters for the surface of any part.
  *
  * OBJ carries the surface as-is (quads split into the same triangles the
  * pattern is built from). STL is written binary for size and is what most
@@ -43,18 +43,12 @@ export function toOBJ(model, opts = {}) {
     });
     if (new Set(ids).size === 3) faces.push(ids);
   }
-  const L = model.kind === 'miter'
-    ? [
-      '# OET Miter Bend - surface mesh (millimetres)',
-      `# miter: ${JSON.stringify(model.m)}`,
-      'o miter_bend',
-    ]
-    : [
-      '# OET Duct Transitions - surface mesh (millimetres)',
-      `# base: ${JSON.stringify(model.params.base)}`,
-      `# top:  ${JSON.stringify(model.params.top)}`,
-      'o duct_transition',
-    ];
+  const p = model.params;
+  const mode = p.mode || 'transition';
+  const about = model.kind === 'miter' ? [`# miter: ${JSON.stringify(model.m)}`]
+    : mode === 'transition' ? [`# base: ${JSON.stringify(p.base)}`, `# top:  ${JSON.stringify(p.top)}`]
+      : [`# ${mode}: ${JSON.stringify(p[mode])}`];
+  const L = ['# PlateCraft - surface mesh (millimetres)', ...about, `o ${{ miter: 'miter_bend', transition: 'duct_transition' }[mode] || mode.replace(/\W/g, '_')}`];
   for (const v of verts) L.push(`v ${v[0].toFixed(4)} ${v[1].toFixed(4)} ${v[2].toFixed(4)}`);
   for (const f of faces) L.push(`f ${f[0]} ${f[1]} ${f[2]}`);
   return L.join('\n');
@@ -65,7 +59,7 @@ export function toSTL(model, opts = {}) {
   const tris = surfaceTriangles(model, { caps: true, ...opts });
   const buf = new ArrayBuffer(84 + tris.length * 50);
   const dv = new DataView(buf);
-  const header = 'OET Duct Transitions - binary STL - millimetres';
+  const header = 'PlateCraft - binary STL - millimetres';
   for (let i = 0; i < 80; i++) dv.setUint8(i, i < header.length ? header.charCodeAt(i) : 32);
   dv.setUint32(80, tris.length, true);
   let o = 84;
@@ -83,7 +77,7 @@ export function toSTL(model, opts = {}) {
 /** ASCII STL text (handy for diffing and for tests). */
 export function toSTLAscii(model, opts = {}) {
   const tris = surfaceTriangles(model, { caps: true, ...opts });
-  const L = ['solid duct_transition'];
+  const L = ['solid platecraft'];
   for (const [a, b, c] of tris) {
     const nrm = norm3(cross(sub(b, a), sub(c, a)));
     L.push(`  facet normal ${nrm.map((v) => v.toFixed(6)).join(' ')}`);
@@ -91,6 +85,6 @@ export function toSTLAscii(model, opts = {}) {
     for (const v of [a, b, c]) L.push(`      vertex ${v.map((x) => x.toFixed(4)).join(' ')}`);
     L.push('    endloop', '  endfacet');
   }
-  L.push('endsolid duct_transition');
+  L.push('endsolid platecraft');
   return L.join('\n');
 }

@@ -9,6 +9,8 @@
  * @module draw/drawing
  */
 
+import { runBounds } from '../core/flat.js';
+
 /** Layer names used across the app. */
 export const LAYERS = {
   CUT: 'CUT',        // outline to be cut
@@ -46,6 +48,7 @@ export class Drawing {
     return this;
   }
 
+  /** A point may carry a bulge as its third value: a true arc to the next point (see core/flat.js). */
   poly(pts, layer = LAYERS.CUT, closed = false) {
     if (pts.length > 1) this.prims.push({ t: 'poly', layer, pts, closed });
     return this;
@@ -65,7 +68,7 @@ export class Drawing {
    * @param {number[]} p insertion point
    * @param {string} s text
    * @param {number} h cap height in mm
-   * @param {object} [o] {rot, anchor:'start'|'middle'|'end', vAlign:'base'|'middle'|'top', layer}
+   * @param {Record<string, any>} [o] {rot, anchor:'start'|'middle'|'end', vAlign:'base'|'middle'|'top', layer}
    */
   text(p, s, h, o = {}) {
     this.prims.push({
@@ -97,7 +100,10 @@ export class Drawing {
     for (const q of this.prims) {
       switch (q.t) {
         case 'line': acc(q.a); acc(q.b); break;
-        case 'poly': q.pts.forEach(acc); break;
+        case 'poly': {
+          const r = runBounds(q.pts, q.closed);
+          acc([r.minx, r.miny]); acc([r.maxx, r.maxy]); break;
+        }
         case 'solid': q.pts.forEach(acc); break;
         case 'circle': acc([q.c[0] - q.r, q.c[1] - q.r]); acc([q.c[0] + q.r, q.c[1] + q.r]); break;
         case 'arc': {

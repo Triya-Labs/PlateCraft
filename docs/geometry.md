@@ -127,6 +127,14 @@ mirrored pattern is the opposite hand, and the fold marks would end up on the wr
 
 Each of these is a test in `tests/geometry.test.js` and `tests/develop.test.js`.
 
+### Brake corners
+
+The surface is built with sharp corners at mid-thickness. A real bend of angle `β`, inside radius `r` and K-factor
+`K` is shorter by `2·tan(β/2)·(r + t/2) − β·(r + K·t)`. That strip is taken out along each fold between square
+corners, which moves everything beyond the fold and leaves the flat faces their true size. Folds that touch a
+rolled curve are left alone, because the curve already has its full arc length. Radius 0 means `r = t`; `K`
+defaults to 0.44 and should come from the shop's own test bend. A seam on a corner is not a bend.
+
 ## 7. Miter bends
 
 A bend of `θ` made from `n` straight pieces has `n − 1` joints. Each joint turns the run by `θ/(n−1)`, so

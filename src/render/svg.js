@@ -9,6 +9,7 @@
  * @module render/svg
  */
 
+import { bulgeArc } from '../core/flat.js';
 import { LAYER_STYLE, arcPoints } from '../draw/drawing.js';
 
 export const PALETTES = {
@@ -16,6 +17,11 @@ export const PALETTES = {
     bg: '#ffffff', paper: '#ffffff',
     cut: '#101418', bend: '#2b7f95', dim: '#b3401f', text: '#1c6b4a',
     note: '#5a6672', center: '#7a5ea8', hidden: '#9aa5b1', seam: '#b3401f',
+  },
+  blue: {
+    bg: '#1d3c9c', paper: '#1d3c9c',
+    cut: '#ffffff', bend: '#b9c8f5', dim: '#ffb199', text: '#ffffff',
+    note: '#d5defa', center: '#a9d2ff', hidden: '#8fa4e6', seam: '#ff9a7a',
   },
   dark: {
     bg: '#0b0f13', paper: '#0b0f13',
@@ -28,7 +34,7 @@ const DASH = { dashed: '7 4', center: '14 3 3 3' };
 
 /**
  * @param {import('../draw/drawing.js').Drawing} dw
- * @param {object} [opts] {palette, padding, viewBox, background, scaleText}
+ * @param {Record<string, any>} [opts] {palette, padding, viewBox, background, scaleText}
  * @returns {string} SVG markup
  */
 export function renderSVG(dw, opts = {}) {
@@ -60,6 +66,20 @@ export function fitViewBox(dw, aspect, padFrac = 0.06) {
 
 const P = (p) => `${p[0].toFixed(3)},${(-p[1]).toFixed(3)}`;
 
+/** Path data for a polyline whose points may carry bulges. */
+function polyPath({ pts, closed }) {
+  const n = pts.length;
+  let d = `M${P(pts[0])}`;
+  for (let i = 0; i < (closed ? n : n - 1); i++) {
+    const a = pts[i], b = pts[(i + 1) % n];
+    const arc = bulgeArc(a, b, a[2]);
+    // The screen's Y runs down, so anticlockwise is sweep 0.
+    if (arc) d += `A${arc.r.toFixed(3)} ${arc.r.toFixed(3)} 0 ${Math.abs(a[2]) > 1 ? 1 : 0} ${a[2] > 0 ? 0 : 1} ${P(b)}`;
+    else if (i < n - 1) d += `L${P(b)}`;
+  }
+  return closed ? `${d}Z` : d;
+}
+
 function prim(p, pal) {
   const st = LAYER_STYLE[p.layer] || LAYER_STYLE.CUT;
   const col = pal[st.role] || pal.cut;
@@ -69,7 +89,7 @@ function prim(p, pal) {
     case 'line':
       return `<path d="M${P(p.a)}L${P(p.b)}" ${stroke}/>`;
     case 'poly':
-      return `<path d="M${p.pts.map(P).join('L')}${p.closed ? 'Z' : ''}" ${stroke}/>`;
+      return `<path d="${polyPath(p)}" ${stroke}/>`;
     case 'arc':
       return `<path d="M${arcPoints(p.c, p.r, p.a0, p.a1).map(P).join('L')}" ${stroke}/>`;
     case 'circle':

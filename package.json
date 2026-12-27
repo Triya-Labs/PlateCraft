@@ -12,9 +12,12 @@
     "test": "node --test tests/*.test.js",
     "test:e2e": "node tests/e2e/run-e2e.mjs",
     "icons": "node tools/make-icons.mjs",
+    "help": "node tools/make-help.mjs",
+    "help:shots": "node tools/help/shots.mjs && node tools/make-help.mjs",
     "catalogue": "node tools/make-catalogue.mjs",
     "lint": "eslint .",
-    "check:live": "node tools/check-live.mjs"
+    "check:live": "node tools/check-live.mjs",
+    "typecheck": "tsc -p ."
   },
   "license": "MIT",
   "engines": {
@@ -22,7 +25,9 @@
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
+    "axe-core": "^4.14.1",
     "eslint": "^10.17.0",
-    "globals": "^17.15.1"
+    "globals": "^17.15.1",
+    "typescript": "^7.1.2"
   }
 }

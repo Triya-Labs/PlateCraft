@@ -26,6 +26,8 @@ export const SHELL = [
   '_headers',
   'src',
   'assets/icons',
+  'help',
+  'assets/fonts',
 ];
 
 function walk(dir, acc = []) {

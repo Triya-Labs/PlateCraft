@@ -1,0 +1,89 @@
+/* PlateCraft help. Same colours and type as the app, laid out for reading. */
+@font-face{font-family:Barlow;font-weight:500;src:url(../assets/fonts/barlow-latin-500-normal.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Barlow;font-weight:700;src:url(../assets/fonts/barlow-latin-700-normal.woff2) format("woff2");font-display:swap}
+:root{--bg:#fff;--soft:#eeeeea;--line:#cfcfc9;--ink:#111;--mute:#5a5a55;--link:#111;--go:#ffe100;--go-ink:#111;--metal:#e4e4de;color-scheme:light}
+[data-theme=blue]{--soft:#e9edf9;--line:#c3ccea;--ink:#0c1536;--mute:#4a5685;--link:#1d3c9c;--go:#1d3c9c;--go-ink:#fff;--metal:#dbe3fa}
+[data-theme=dark]{--bg:#1b1c1b;--soft:#2b2d2b;--line:#4b4e4a;--ink:#f4f4ef;--mute:#b9bab3;--link:#f4f4ef;--go:#ff8364;--go-ink:#1b0e09;--metal:#3a3d3a;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:72px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.55 Barlow,system-ui,sans-serif;overflow-wrap:break-word}
+a{color:var(--link);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--go);outline-offset:2px;box-shadow:0 0 0 2px var(--ink)}
+.skip{position:absolute;left:-999px}.skip:focus{left:12px;top:12px;z-index:9;background:var(--bg);padding:12px}
+
+.bar{position:sticky;top:0;z-index:3;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:56px;padding:0 max(16px,env(safe-area-inset-right)) 0 max(16px,env(safe-area-inset-left));background:var(--bg);border-bottom:1px solid var(--line)}
+.bar a{white-space:nowrap;text-decoration:none;font-weight:700}
+.name{font-size:20px;padding:10px 0;color:var(--ink)}.name span{color:var(--mute);font-weight:500}
+.open{display:grid;place-items:center;min-height:44px;padding:0 16px;border-radius:8px;background:var(--go);color:var(--go-ink)}
+
+.frame{max-width:760px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right)) 48px max(16px,env(safe-area-inset-left))}
+.menu{margin:16px 0 0;border:1px solid var(--line);border-radius:8px}
+.menu summary{padding:12px 16px;font-weight:700;cursor:pointer}
+.menu-in{padding:0 16px 16px}
+.menu label{display:block;font-size:15px;color:var(--mute);margin-bottom:4px}
+.menu input{width:100%;height:48px;padding:0 12px;border:1px solid var(--mute);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.menu input::placeholder{color:var(--mute)}
+.menu h2{margin:20px 0 4px;font-size:15px;color:var(--mute);font-weight:500}
+.menu ul,.toc ul{list-style:none;margin:0;padding:0}
+.menu li a{display:block;padding:10px 12px;margin:0 -12px;border-radius:8px;color:var(--ink);text-decoration:none}
+.menu li a:hover{background:var(--soft)}
+.menu [aria-current]{background:var(--soft);font-weight:700}
+.searching nav{display:none}
+#hits{padding-top:8px}#hits:empty{padding:0}
+#hits small{display:block;color:var(--mute);font-size:14px;line-height:1.3}
+
+main{min-width:0;padding-top:28px}
+h1{margin:0;font-size:clamp(32px,1.6rem + 1.6vw,46px);line-height:1.08;font-weight:700;text-wrap:balance}
+.lead{margin:12px 0 28px;font-size:1.2em;line-height:1.4;color:var(--mute);max-width:36em}
+main h2{margin:44px 0 10px;font-size:1.5em;line-height:1.2;font-weight:700;text-wrap:balance}
+main h3{margin:28px 0 8px;font-size:1.15em;line-height:1.3}
+main p,main>ul,main>ol,dl{max-width:42em}
+main p{margin:0 0 14px}
+main li{margin:6px 0}
+main>ul,main>ol{padding-left:1.4em;margin:0 0 16px}
+main>ol>li::marker{font-weight:700}
+dt{font-weight:700;margin-top:16px}dd{margin:2px 0 0}
+
+.scroll{overflow-x:auto;margin:14px 0 20px}
+table{border-collapse:collapse;width:100%;line-height:1.4}
+th{text-align:left;font-size:15px;font-weight:500;color:var(--mute)}
+th,td{padding:10px 16px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{font-weight:700}
+.num{width:auto;font-variant-numeric:tabular-nums}.num th,.num td{text-align:right;padding:6px 32px 6px 0}
+
+figure{margin:24px 0 28px}
+figcaption{margin-top:10px;font-size:15px;line-height:1.4;color:var(--mute);max-width:42em}
+.shot img{display:block;max-width:100%;height:auto;border:1px solid var(--line);border-radius:8px}
+.fig{display:block;width:100%;max-width:calc(var(--w)*1.25);height:auto;font:500 15px Barlow,system-ui,sans-serif;fill:var(--ink)}
+.fig.long{min-width:600px}figure .scroll{margin:0}
+.fig .metal{fill:var(--metal);stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+.fig .ln{fill:none;stroke:var(--ink);stroke-width:2}
+.fig .dm{fill:none;stroke:var(--ink);stroke-width:1.25}
+.fig .thin{fill:none;stroke:var(--mute);stroke-width:.75}
+.fig .dash{fill:none;stroke:var(--ink);stroke-width:1.25;stroke-dasharray:7 5}
+.fig .dot{fill:var(--ink)}
+.fig .sm{font-size:12px;fill:var(--mute)}
+
+.turn{display:flex;justify-content:space-between;gap:12px;margin-top:56px;padding-top:16px;border-top:1px solid var(--line)}
+.turn a{padding:8px 0;font-weight:700;text-decoration:none}.turn a:hover{text-decoration:underline}
+.turn small{display:block;font-weight:500;color:var(--mute)}
+.next{text-align:right}
+.toc{display:none}
+
+@media (max-width:699px){.shot img{margin:0 auto;max-width:min(100%,340px)}.shot figcaption{text-align:center;margin-inline:auto}}
+@media (min-width:1000px){
+  .frame{max-width:1180px;display:grid;grid-template-columns:250px minmax(0,1fr);gap:64px;padding-inline:32px}
+  .bar{padding-inline:32px}
+  .menu{border:0;margin:0;position:sticky;top:57px;max-height:calc(100vh - 57px);overflow-y:auto;padding:28px 12px}
+  .menu summary{display:none}.menu-in{padding:0}
+  .menu li a{padding:7px 12px}
+  main{padding-top:40px}
+}
+@media (min-width:1500px){
+  body{font-size:18px}
+  .frame{max-width:1560px;grid-template-columns:270px minmax(0,1fr) 220px}
+  .toc{display:block;position:sticky;top:57px;align-self:start;padding-top:48px;font-size:16px;line-height:1.35}
+  .toc p{margin:0 0 8px;color:var(--mute)}.toc a{display:block;padding:6px 0;text-decoration:none}.toc a:hover{text-decoration:underline}
+}
+@media (min-width:2200px){body{font-size:21px}.frame{max-width:1900px;grid-template-columns:330px minmax(0,1fr) 280px}.toc{font-size:18px}}
+@media print{.bar,.menu,.toc,.turn{display:none}.frame{display:block;max-width:none}body{font-size:11pt}figure,table{break-inside:avoid}}

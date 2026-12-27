@@ -11,7 +11,8 @@
 
 import { Drawing } from '../draw/drawing.js';
 import { toDXF } from '../export/dxf.js';
-import { flattenRing, ringBounds, windRing, cleanRing, offsetRing, bulgeArc, mirrorPart } from './flat.js';
+import { bulgeArc } from '../core/flat.js';
+import { flattenRing, ringBounds, windRing, cleanRing, offsetRing, mirrorPart } from './flat.js';
 
 /** Starting gap between parts for each method (mm). Always editable. */
 export const CUT_METHODS = [
@@ -160,7 +161,7 @@ export function writeCut(dw, format, opts = {}) {
   const o = { ...defaultCutOptions(), ...opts };
   const d = describe(o);
   if (format === 'svg') return cutSVG(dw, o, d);
-  return toDXF(dw, { unit: o.unit, note: d.note, layerNames: d.layers, onlyUsedLayers: true });
+  return toDXF(dw, { unit: /** @type {'mm'|'in'} */ (o.unit), note: d.note, layerNames: d.layers, onlyUsedLayers: true });
 }
 
 const COLOURS = { CUT: '#ff0000', BEND: '#0000ff', MARK: '#00a000', TEXT: '#000000' };
@@ -203,8 +204,8 @@ const slug = (s) => String(s).normalize('NFKD').replace(/[^\w-]+/g, '_').replace
 
 /**
  * The files to hand over.
- * @param {FlatPart[]} parts
- * @param {object} opts see {@link defaultCutOptions}
+ * @param {Record<string, any>[]} parts
+ * @param {Record<string, any>} opts see {@link defaultCutOptions}
  * @param {{format:'dxf'|'svg', separate:boolean, stem:string}} out
  * @returns {{name:string, text:string}[]}
  */

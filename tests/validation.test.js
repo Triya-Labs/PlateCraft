@@ -12,7 +12,7 @@ import { describeShape, offsetShape, profilePerimeter } from '../src/core/profil
 import {
   buildMiter, developMiter, jointTable, ordinateTable, miterCSV, defaultMiterParams,
 } from '../src/core/miter.js';
-import { buildPiece, buildPatternSheet } from '../src/draw/pattern.js';
+import { buildPiece, buildPatternSheet, noteLines } from '../src/draw/pattern.js';
 import { buildMiterSheet, buildMiterViews } from '../src/draw/miter.js';
 import { elevationView } from '../src/draw/views.js';
 import { dimStyle } from '../src/draw/dims.js';
@@ -207,7 +207,7 @@ test('corner radius moves with the surface', () => {
   close(g({ sizeRef: 'od' }), girth(894, 444, 97), 1e-9);
   close(g({ sizeRef: 'id' }), girth(906, 456, 103), 1e-9);
   close(g({ sizeRef: 'id', surface: 'outside' }) - g({ sizeRef: 'id' }), Math.PI * t, 1e-9, 'parallel offset by t/2');
-  close(g({ r: 0, sizeRef: 'id' }), girth(906, 456, 0), 1e-9, 'sharp corners stay sharp');
+  close(g({ r: 0, sizeRef: 'id', rectSplit: 'panels' }), girth(906, 456, 0), 1e-9, 'separate panels keep sharp corners');
 });
 
 test('panel ordinates carry the same line numbers as the table', () => {
@@ -257,7 +257,7 @@ test('round, oval, elliptical and radiused ends are cut to their true girth', ()
     })()],
   ];
   for (const [shape, girth] of ends) for (const divisions of [8, 12, 16, 20, 24]) for (const end of ['base', 'top']) {
-    const { dev } = transition({ base: { kind: 'rect', x: 1500, y: 1500, radius: 0 }, height: 800, divisions, pieces: 2, [end]: shape });
+    const { dev } = transition({ base: { kind: 'rect', x: 1500, y: 1500, radius: 0 }, height: 800, divisions, pieces: 2, thickness: 0, [end]: shape });
     const run = dev.pieces.reduce((sum, p) => {
       const ids = end === 'base' ? p.baseIdx : p.topIdx;
       return sum + ids.slice(1).reduce((s, id, i) => s + Math.hypot(p.dev[id][0] - p.dev[ids[i]][0], p.dev[id][1] - p.dev[ids[i]][1]), 0);
@@ -323,4 +323,67 @@ test('thickness never turns a blank or impossible size into a part', () => {
   assert.ok(err({ top: { kind: 'circle', d: 0 }, thickness: 6, sizeRef: 'id' }));
   assert.ok(err({ top: { kind: 'circle', d: 5 }, thickness: 6, sizeRef: 'od' }));
   assert.equal(transition({ thickness: 6, sizeRef: 'od' }).model.warnings.length, 0);
+});
+
+/* ------------------------------------------------------------ brake corners */
+
+// Hand calculation, t = 3, r = 3, K = 0.44: the bend eats (π/2)(3 + 0.44·3) of
+// flat, and each inside dimension loses one radius at each end.
+const foldedGirth = (w, h, r = 3, t = 3, k = 0.44) => 2 * (w + h) - 8 * r + 4 * (Math.PI / 2) * (r + k * t);
+const steel3 = { thickness: 3, bend: { radius: 3, k: 0.44 } };
+
+test('a folded 3 mm duct has the girth a brake operator works out', () => {
+  close(foldedGirth(800, 500), 2603.143, 1e-3);
+  const duct = { kind: 'rect', x: 800, y: 500, radius: 0 };
+  const { dev } = transition({ base: duct, top: duct, sizeRef: 'id', height: 600, ...steel3 });
+  close(dev.pieces[0].bounds.w, foldedGirth(800, 500), 1e-9, 'straight duct');
+  close(dev.pieces[0].bounds.h, 600, 1e-9);
+  const m = buildMiter({ ...defaultParams(), ...steel3, miter: { ...defaultMiterParams(), section: 'rect', w: 800, h: 500, sizeRef: 'id', radius: 800 } });
+  close(m.metrics.girth, foldedGirth(800, 500), 1e-9, 'mitre duct');
+  const seam = buildMiter({ ...m.params, miter: { ...m.m, seam: 'corner' } });
+  close(seam.metrics.girth, foldedGirth(800, 500) + (2 * 4.5 - (Math.PI / 2) * 4.32), 1e-9, 'a seam corner is not a bend');
+});
+
+test('a zero bend radius means the plate thickness', () => {
+  const duct = { kind: 'rect', x: 800, y: 500, radius: 0 };
+  const w = (radius) => transition({ base: duct, top: duct, thickness: 3, bend: { radius, k: 0.44 } }).dev.pieces[0].bounds.w;
+  close(w(0), w(3), 1e-9); assert.ok(w(0) < w(1), 'a bigger radius takes a shorter path');
+});
+
+test('tapered corners lose exactly the deduction for their own angle, square to the fold', () => {
+  const sub = (a, b) => a.map((v, i) => v - b[i]), dot = (a, b) => a.reduce((s, v, i) => s + v * b[i], 0);
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const len = (a) => Math.hypot(...a);
+  const { dev } = transition({ offsetX: 250, offsetY: -100, thickness: 6, bend: { radius: 9, k: 0.4 } });
+  // 1200×1000 to 500×800 offset, H 600. Side centres and corner folds, straight from the sizes.
+  const mids = { N: [0, 500, 0], W: [-600, 0, 0], S: [0, -500, 0], E: [600, 0, 0] };
+  const folds = { NE: [[600, 500, 0], [500, 300, 600]], NW: [[-600, 500, 0], [0, 300, 600]], SW: [[-600, -500, 0], [0, -500, 600]], SE: [[600, -500, 0], [500, -500, 600]] };
+  const p = dev.pieces[0];
+  const find = (q) => { const i = p.lverts.findIndex((v) => v && len(sub(v, q)) < 1e-6); assert.ok(i >= 0, String(q)); return p.dev[i]; };
+  for (const [c, m1, m2] of [['NW', 'N', 'W'], ['SW', 'W', 'S']]) {
+    const [a, b] = folds[c], f = sub(b, a), L = len(f);
+    const away = (m) => len(cross(sub(mids[m], a), f)) / L;
+    const n1 = cross(f, sub(mids[m1], a)), n2 = cross(sub(mids[m2], a), f);
+    const th = Math.acos(dot(n1, n2) / len(n1) / len(n2));
+    const deduct = 2 * Math.tan(th / 2) * (9 + 3) - th * (9 + 0.4 * 6);
+    const A = find(a), B = find(b), l = Math.hypot(B[0] - A[0], B[1] - A[1]);
+    const u = [(B[0] - A[0]) / l, (B[1] - A[1]) / l], P = find(mids[m1]), Q = find(mids[m2]);
+    const across = Math.abs((Q[0] - P[0]) * u[1] - (Q[1] - P[1]) * u[0]);
+    close(across, away(m1) + away(m2) - deduct, 0.01, c);
+  }
+});
+
+test('bends leave rolled ends at their true girth', () => {
+  const { dev } = transition({ top: { kind: 'circle', d: 800 }, ...steel3 });
+  const p = dev.pieces[0];
+  const run = p.topIdx.slice(1).reduce((s, id, i) => s + Math.hypot(p.dev[id][0] - p.dev[p.topIdx[i]][0], p.dev[id][1] - p.dev[p.topIdx[i]][1]), 0);
+  close(run, Math.PI * 800, 1e-6);
+});
+
+test('impossible bend settings are refused, and the sheet states the ones used', () => {
+  const warn = (bend) => buildModel({ ...defaultParams(), bend }).warnings.filter((w) => w.level === 'error').length;
+  assert.equal(warn({ radius: 0, k: 0.44 }), 0);
+  for (const bend of [{ radius: -1, k: 0.44 }, { radius: 2, k: 0 }, { radius: 2, k: 1.5 }]) assert.ok(warn(bend) > 0, JSON.stringify(bend));
+  const { model, dev } = transition({ thickness: 3, bend: { radius: 4, k: 0.4 } });
+  assert.match(noteLines(model, dev).join(' '), /INSIDE RADIUS 4 mm, K 0.4 /);
 });

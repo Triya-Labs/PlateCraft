@@ -1,0 +1,41 @@
+title: Cut files for a machine
+nav: Cut files
+group: Onto the metal
+order: 7
+lead: A clean outline at true size, for laser, plasma, waterjet, gas, router or a hand torch.
+
+{{shot cut | The cut file options | Pick your cutting method first. It sets a sensible gap between parts.}}
+
+<h2>Save a cut file</h2>
+<ol>
+  <li>Choose your <b>cutting method</b>.</li>
+  <li>Choose <b>DXF</b> for most CNC software, or <b>SVG</b> if yours asks for it.</li>
+  <li>Choose the <b>file unit</b> your machine works in.</li>
+  <li>Download it, and check one size in your cutting software before you cut.</li>
+</ol>
+
+<h2>Options</h2>
+<table>
+  <tr><th>Option</th><th>What it does</th></tr>
+  <tr><td>Gap between parts</td><td>Leave it blank to use the usual gap for your method. It is never less than the metal thickness unless you type a smaller one</td></tr>
+  <tr><td>Fold marks</td><td>Leaves them out, adds a short mark at each end, or draws full lines</td></tr>
+  <tr><td>Part tag as text</td><td>Writes the part name on the metal</td></tr>
+  <tr><td>Repeat each part by its quantity</td><td>Draws every copy, so two of a part appear twice</td></tr>
+  <tr><td>One file for each part</td><td>Saves the parts separately in a ZIP</td></tr>
+</table>
+
+<h2>Layers</h2>
+<table>
+  <tr><th>Layer</th><th>Holds</th></tr>
+  <tr><td>CUT</td><td>Outlines and holes</td></tr>
+  <tr><td>BEND</td><td>Bend lines only</td></tr>
+  <tr><td>MARK</td><td>Marking lines on faces that stay flat</td></tr>
+  <tr><td>TEXT</td><td>Part tags</td></tr>
+</table>
+
+<h2>Which DXF</h2>
+<p>Use the <b>cut file</b> for the machine. The <b>pattern drawing</b> further down the same screen has lengths, notes and a title block, so it is for reading, not cutting.</p>
+
+<h2>Kerf</h2>
+<p>The outline is true size. Set the kerf in your cutting software, because it knows your nozzle and speed.</p>
+<p>For a hand torch or grinder there is no software to do that, so you can type a kerf and the line moves out by half of it. The file name and the layer then say so. Do not correct for kerf a second time.</p>

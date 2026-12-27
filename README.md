@@ -1,11 +1,10 @@
-# OET · Duct Transitions
+# PlateCraft
 
-Fabrication-ready **flat pattern development for HVAC duct and pipe transitions and miter bends** — an
-offline-first progressive web app, part of the **OET (Open Engineering Tools)** platform.
+**Flat patterns, marking-out steps and cut files for sheet and plate** in a free web app that keeps working
+offline. Today it makes duct and pipe transitions, reducers, cones and miter bends.
 
-Give it the two openings, the height and the offset; it gives you the true-scale development with
-true lengths on every edge, a 3D preview of the piece, the plan and elevation, the cutting report,
-and a DXF you can send straight to the plasma table.
+Pick a shape, tap a size on the drawing and type yours. The 3D part, the true-scale pattern and the weight
+update as you type. Then mark it out by hand one step at a time, or save a cut file for the machine.
 
 No build step. No runtime dependencies. Nothing leaves the browser.
 
@@ -36,7 +35,7 @@ Any combination of these at **either** end, in any orientation:
 
 ### Miter bends
 
-Switch the panel from **Transition** to **Miter bend** for segmented (lobster-back) elbows:
+Segmented (lobster-back) elbows:
 
 | Input | Notes |
 | --- | --- |
@@ -53,14 +52,12 @@ Switch the panel from **Transition** to **Miter bend** for segmented (lobster-ba
 The pattern sheet draws each **unique** piece once with its quantity (end piece × 2, middle piece × `n − 2`),
 with numbered ordinate lines and their true lengths. The report adds the piece schedule (centreline, heel and
 throat length of every piece), the ordinate table for marking out, joint set-out coordinates, centre-to-face,
-the pipe length needed when the pieces are nested, weld length per joint, area and weight. A live summary under
-the piece picker shows α, the joint count and the heel/throat lengths as you change `n`. Eight bends are in the
-catalogue.
+the pipe length needed when the pieces are nested, weld length per joint, area and weight.
 
 That covers the whole shop catalogue — rect→rect straight / offset / inclined, rect→round concentric /
 radiused / offset / inclined, radiused rect→rect — plus round→round reducers and oblique cones,
-round→rect, square→round, flat-oval and elliptical work. Twenty ready-made arrangements are in the
-**Geometry catalogue** in the app; the picture above is generated from them.
+round→rect, square→round, flat-oval and elliptical work. All of them are on the
+**Shapes** screen; the picture above is generated from them.
 
 ## Outputs
 
@@ -71,7 +68,7 @@ round→rect, square→round, flat-oval and elliptical work. Twenty ready-made a
 - **SVG** at true physical size, **PNG** of the 3D view
 - **OBJ** and **binary STL** of the constructed 3D surface
 - **CSV** cutting report — true lengths, girths, element sides, pattern coordinates
-- **JSON** job file (save / reopen), and the whole job is encoded in the URL so a link shares it
+- **JSON** part file (save / reopen), and **Send this part** makes a link that opens the exact part
 
 ## Report
 
@@ -104,7 +101,7 @@ record itself when the domain is attached to the project.
 
 **1. Create the project (once).** In the Cloudflare account that holds `openengtools.com`: **Workers & Pages →
 Create application → Pages → Import an existing Git repository**, allow access to
-`Triya-Labs/Duct_Transitions`, then set:
+`Triya-Labs/PlateCraft`, then set:
 
 | Setting                | Value            |
 | ---------------------- | ---------------- |
@@ -153,10 +150,11 @@ reopens the exact job, so a report can be reproduced in one click.
 ## Testing
 
 ```bash
-npm ci               # once, installs the linter (nothing it installs ships with the app)
+npm ci               # once, installs the linter and type checker (nothing it installs ships with the app)
 npm run lint         # catches mistakes such as undefined or unused names; it does not enforce a style
-npm test             # 93 unit tests — geometry, development, miter bends, exports, PWA and build integrity
-npm run test:e2e     # 61 end-to-end checks in headless Chromium against the built dist/, screenshots in tests/e2e/out
+npm run typecheck    # checks the calculation, drawing and export code against its JSDoc types
+npm test             # unit tests — geometry, development, miter bends, exports, PWA and build integrity
+npm run test:e2e     # end-to-end checks in headless Chromium against the built dist/, screenshots in tests/e2e/out
 ```
 
 The unit tests check the maths against closed-form answers rather than against themselves:
@@ -175,9 +173,9 @@ The unit tests check the maths against closed-form answers rather than against t
   cut ellipse; patterns × quantity tile the surface area exactly
 
 The end-to-end run builds `dist/` and serves it with the rules from `_headers` (so the CSP is exercised
-exactly as Cloudflare applies it), then drives the real UI: every view renders, zoom and pan work, the catalogue loads a
-preset, the theme switches, all seven downloads contain what they should, a shared URL restores the
-job, and the app still works with the network turned off.
+exactly as Cloudflare applies it), then drives the real screens: sizes are typed, marking out runs to the end, every
+download is checked, a link restores the part, every screen fits seven sizes from a 360 px phone to a 2560 px
+desktop, and the app still works with the network turned off.
 
 ## Cut files
 
@@ -185,6 +183,36 @@ job, and the app still works with the network turned off.
 laser, plasma, waterjet, oxy-fuel or router. Fold marks, layout lines and part tags are optional and have their own
 layers. Kerf stays with the cutting software; for a hand torch the outline can be moved out by half the kerf, and the
 file name, first line and layer then say so.
+
+## Full-size paper templates
+
+The app writes its own PDF, because print commands rescale pages. A part is spread over A4 to A0, Letter, Tabloid or a
+roll. Every sheet carries 100 mm check lines across and up, a map, the part tag, and join lines that both neighbours
+print. If a printer runs short, enter what the check line measures and the next PDF makes up the difference.
+
+## Marking-out sheet
+
+For marking by hand: a numbered picture of each blank, the moves to make in order, the same points as distances from
+one corner, curves by radius and centre, folds with angle and direction, and a check measurement.
+
+## Plate BOM and nesting
+
+Every different blank gets a line with its quantity, smallest rectangle, area and weight, totalled by material and
+thickness. Parts are nested by their true shape on the stock sheet you enter, so the sheet count is one you can order
+from, and each sheet can be saved as a cut file. Blanks that fit no sheet are named. With your own rates for material,
+cutting and labour the BOM also gives a cost. It saves as a PDF or a spreadsheet.
+
+## Offcuts
+
+The BOM can fill the offcuts you have before it opens new sheets. When a job is
+cut, one button takes the used offcuts off the list and adds the leftover strips
+that are long enough to keep. The list stays on the device.
+
+## Piece labels
+
+One label for every piece, on A4 or Letter label sheets or a label printer, with
+the tag, size, weight and a QR code. The code holds the part itself, so scanning
+it opens the exact part in the app without looking anything up.
 
 ## Project layout
 
@@ -211,9 +239,10 @@ src/
     miter.js             miter pattern sheet, bend elevation and section
   render/svg.js          drawing → SVG (screen and file)
   export/                DXF, OBJ, STL, download helpers
-  output/                flat parts and clean cut files (DOM-free)
-  ui/                    theme, input panel, 2D viewport, 3D viewer, report, catalogue, links
-  css/app.css            light and dark themes
+  output/                flat parts, cut files, templates, nesting and BOM (DOM-free)
+  parts/                 what each part type offers: its inputs, dimensions, drawings and names
+  ui/                    one module per screen, plus the store, canvas drawing and looks
+  css/app.css            all styles; White, Blue and Dark looks
 tools/                   icon and catalogue generators
 tests/                   unit tests + end-to-end run
 legacy/                  the original single-file prototype, kept for reference

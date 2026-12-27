@@ -1,14 +1,14 @@
 {
-  "name": "OET Duct Transitions",
-  "short_name": "Duct Transitions",
-  "description": "Fabrication-ready flat pattern development for HVAC duct transitions and round or rectangular miter bends, with true-scale DXF output. Part of the Open Engineering Tools platform.",
-  "id": "/oet-duct-transitions",
+  "name": "PlateCraft",
+  "short_name": "PlateCraft",
+  "description": "Flat patterns, marking-out steps and cut files for sheet and plate. Free, and works offline.",
+  "id": "/platecraft",
   "start_url": ".",
   "scope": ".",
   "display": "standalone",
   "orientation": "any",
-  "background_color": "#eef1f5",
-  "theme_color": "#0a6e8f",
+  "background_color": "#ffffff",
+  "theme_color": "#eeeeea",
   "categories": ["productivity", "utilities", "engineering"],
   "icons": [
     { "src": "assets/icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
@@ -18,7 +18,7 @@
   ],
   "shortcuts": [
     { "name": "Flat pattern", "url": "./#view=pattern" },
-    { "name": "Geometry catalogue", "url": "./#gallery" },
+    { "name": "Shapes", "url": "./#gallery" },
     { "name": "Report", "url": "./#view=report" }
   ]
 }

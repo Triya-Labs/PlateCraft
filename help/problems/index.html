@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Messages and problems · PlateCraft help</title>
+<meta name="description" content="What the app’s messages mean and what to do about them.">
+<link rel="icon" href="../../assets/icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../help.css">
+<script src="../help.js"></script>
+</head>
+<body data-root="../">
+<a class="skip" href="#main">Skip to the text</a>
+<header class="bar"><a class="name" href="../">PlateCraft <span>help</span></a><a class="open" href="../../">Open the app</a></header>
+<div class="frame">
+<details class="menu" open><summary>Contents and search</summary><div class="menu-in">
+<div class="find"><label for="q">Search the help</label><input id="q" type="search" autocomplete="off" placeholder="Kerf, seam, cone…"><div id="hits" role="status"></div></div>
+<nav aria-label="Help pages"><h2>Getting started</h2><ul><li><a href="../">Start here</a></li><li><a href="../first-part/">Your first part</a></li></ul><h2>Making a part</h2><ul><li><a href="../shapes/">Find a shape</a></li><li><a href="../sizes/">Sizes and position</a></li><li><a href="../metal/">Metal and seams</a></li></ul><h2>Onto the metal</h2><ul><li><a href="../marking-out/">Marking out</a></li><li><a href="../cut-files/">Cut files</a></li><li><a href="../printing/">Full-size printing</a></li><li><a href="../plate-list/">Plate list and sheets</a></li></ul><h2>Shapes in detail</h2><ul><li><a href="../rolled/">Cylinders and cones</a></li><li><a href="../transitions/">Transitions</a></li><li><a href="../miter-bends/">Miter bends</a></li><li><a href="../ducts/">Ducts and elbows</a></li><li><a href="../hoppers/">Hoppers</a></li><li><a href="../branches/">Pipe branches</a></li></ul><h2>Good to know</h2><ul><li><a href="../units/">Units and looks</a></li><li><a href="../accuracy/">Accuracy and checks</a></li><li><a href="../offline/">Install and offline</a></li><li><a href="../problems/" aria-current="page">Problems and fixes</a></li><li><a href="../words/">Words</a></li></ul></nav></div></details>
+<main id="main"><h1>Messages and problems</h1><p class="lead">What the app’s messages mean and what to do about them.</p>
+<h2 id="no-pattern-is-shown">No pattern is shown</h2>
+<div class="scroll" tabindex="0"><table>
+  <tr><th>Message</th><th>What to do</th></tr>
+  <tr><td>Height must be greater than zero</td><td>Type a height. The same goes for any opening size left blank</td></tr>
+  <tr><td>The outside size leaves no opening at this thickness</td><td>The metal is thicker than the part allows. Check the thickness, or whether the size is really an outside one</td></tr>
+  <tr><td>Bend radius R must exceed half the section</td><td>The throat would fold through itself. Use a larger bend radius</td></tr>
+  <tr><td>A 180° bend cannot be made from two pieces</td><td>Use three pieces or more</td></tr>
+  <tr><td>The pattern overlaps itself</td><td>Make it in more pieces, or move the seam</td></tr>
+</table></div>
+
+<h2 id="warnings-you-can-work-with">Warnings you can work with</h2>
+<div class="scroll" tabindex="0"><table>
+  <tr><th>Message</th><th>What it means</th></tr>
+  <tr><td>Corner radius does not fit the opening</td><td>The radius was larger than the side allows. The message gives the radius used instead</td></tr>
+  <tr><td>The low side of the tilted top opening falls below the base plane</td><td>The slope is too steep for the height. Add height or reduce the slope</td></tr>
+  <tr><td>The top opening extends past the base footprint</td><td>This may be what you want. Look at the flat pattern for overlaps before cutting</td></tr>
+  <tr><td>8 divisions makes the round end an octagon</td><td>Use 16 or more if it has to meet a round pipe</td></tr>
+  <tr><td>Throat length is too short to fit up and weld comfortably</td><td>Use a larger bend radius or fewer pieces</td></tr>
+</table></div>
+
+<h2 id="the-part-does-not-fit">The part does not fit</h2>
+<ul>
+  <li><b>A round end is loose or tight.</b> Check the inside, mid-metal or outside setting first. It is the most common cause.</li>
+  <li><b>The part is the wrong hand.</b> The blank was marked on the other face. See <a href="../marking-out/#which-face-is-up">which face is up</a>.</li>
+  <li><b>A paper template is slightly big or small.</b> Measure the 100 mm check line. See <a href="../printing/#the-check-line-is-not-100-mm">what to do</a>.</li>
+  <li><b>It is out by the same small amount everywhere.</b> Look at the kerf in your cutting software.</li>
+</ul>
+
+<h2 id="report-a-problem">Report a problem</h2>
+<p>Use the issue link in the app’s top bar. It opens a GitHub form with your part’s sizes already filled in, so you need a GitHub account to send it. Say what you expected and what you measured.</p>
+<div class="turn"><a href="../offline/"><small>Back</small>Install and offline</a><a class="next" href="../words/"><small>Next</small>Words</a></div>
+</main><aside class="toc"><p>On this page</p><ul><li><a href="#no-pattern-is-shown">No pattern is shown</a></li><li><a href="#warnings-you-can-work-with">Warnings you can work with</a></li><li><a href="#the-part-does-not-fit">The part does not fit</a></li><li><a href="#report-a-problem">Report a problem</a></li></ul></aside>
+</div>
+</body>
+</html>

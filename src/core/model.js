@@ -40,6 +40,7 @@ export function defaultParams() {
     pieces: 1,        // 1 | 2 | 4
     thickness: 0.8,
     density: 7850,
+    bend: { radius: 0, k: 0.44 }, // press-brake corners: inside radius (0 = same as thickness) and K-factor
     allowance: 0,     // % added to weight for seams/locks
   };
 }

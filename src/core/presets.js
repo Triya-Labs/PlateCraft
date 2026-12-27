@@ -11,6 +11,8 @@
 
 import { defaultParams } from './model.js';
 import { defaultMiterParams } from './miter.js';
+import { DEFAULT_K } from './bend.js';
+import { PARTS } from '../parts/index.js';
 
 const rect = (x, y, r = 0) => ({ kind: 'rect', x, y, radius: [r, r, r, r] });
 const rrect = (x, y, r) => ({ kind: 'rect', x, y, radius: Array.isArray(r) ? r : [r, r, r, r] });
@@ -235,16 +237,29 @@ export const MITER_PRESETS = [
   },
 ];
 
+/** Ready-made examples of the shapes that keep them on their own definition. */
+export const SHAPE_PRESETS = PARTS.flatMap((part) => (part.presets || []).map((p) => ({ ...p, part })));
+
+/** Full parameters of a flat-part shape: its defaults, then what the example changes. */
+function shapeParams(part, { own = {}, thickness = 0.8 } = {}) {
+  return {
+    mode: part.id, [part.id]: { ...part.defaults, ...own },
+    thickness, density: 7850, allowance: 0, bend: { radius: Math.max(1, thickness), k: DEFAULT_K },
+  };
+}
+
 /** Full parameter set for a preset id. */
 export function presetParams(id) {
   const mp = MITER_PRESETS.find((x) => x.id === id);
   if (mp) return { ...defaultParams(), ...mp.params, miter: { ...defaultMiterParams(), ...mp.params.miter } };
+  const shape = SHAPE_PRESETS.find((x) => x.id === id);
+  if (shape) return shapeParams(shape.part, shape);
   const p = PRESETS.find((x) => x.id === id);
   if (!p) return defaultParams();
   return { ...defaultParams(), ...p.params };
 }
 
-/** Every catalogue entry, transitions first. */
+/** Transitions and mitre bends, which the first screens list by group. */
 export const ALL_PRESETS = [...PRESETS, ...MITER_PRESETS];
 
 export const PRESET_GROUPS = [...new Set(ALL_PRESETS.map((p) => p.group))];

@@ -9,8 +9,11 @@
  */
 
 export const APP_VERSION = '1.1.0';
-export const HOME_URL = 'https://www.openengtools.com';
-export const REPO_URL = 'https://github.com/Triya-Labs/Duct_Transitions';
+export const HOME_URL = 'https://openengtools.com';
+export const REPO_URL = 'https://github.com/Triya-Labs/PlateCraft';
+
+/** Shown in the app and on everything it makes. */
+export const ACCURACY = 'PlateCraft works out patterns from the sizes you enter. Check the key sizes, and make a trial piece before cutting a batch. You are responsible for the finished part.';
 
 /** GitHub refuses very long URLs; keep the pre-filled issue well under its limit. */
 const MAX_URL = 7000;

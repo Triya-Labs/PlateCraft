@@ -46,23 +46,30 @@ still reads it, and `$INSUNITS = 4` removes any unit ambiguity. Dimensions are w
 geometry rather than `DIMENSION` entities, so nothing depends on the receiving system's dimension
 styles, text styles or scale factors.
 
-**`src/ui/`** holds the shell: theme, the input panel, a pan/zoom SVG viewport, the 3D canvas viewer,
-the report and the catalogue. `src/app.js` wires them together and owns the recompute cycle:
+**`src/ui/`** holds one module per screen (`shapesScreen`, `partScreen`, `markScreen`, `outputScreen`,
+`reportScreen`, `jobScreen`, `settingsScreen`). Each exports `render(main)`, `actions` for its buttons (`data-do="part.undo"`
+calls `actions.undo` of the part screen) and, where needed, `paint`, `onKey` and `leave`. `src/app.js` starts the
+app and picks the screen from the address (`#part`, `#mark` and so on). `store.js` holds the current part, the
+settings that are remembered and undo and redo. Screens read everything about a part from its definition in
+`src/parts/` through `evaluatePart()`, so they never ask what kind of part it is. See [parts.md](parts.md).
 
 ```
-input event → readParams() → buildModel() → developModel() → refresh the active view only
+key press → store params → evaluatePart() (cached) → repaint the visible drawing
 ```
 
-Only the visible view is rebuilt, so typing in a field stays responsive even at N = 24 with four
-pieces. The job is written to `localStorage` and encoded in the URL fragment on every change.
+The current part and settings are kept in `localStorage`; jobs are kept in IndexedDB through `ui/jobs.js`. A link carries a part as `#j=…`, which also opens links made by
+version 1.1.
 
-## The 3D viewer
+**Looks.** White (`light`, the default), Blue and Dark differ only in the CSS variables at the top of `app.css`
+and in the drawing colours in `canvas.js` and `render/svg.js`. Files and prints always use the White colours.
 
-Canvas 2D with a painter's algorithm, not WebGL. For a convex-ish sheet-metal shell of a few dozen
-triangles, back-to-front painting is exact enough and behaves identically everywhere, with no context
-to lose and no shader toolchain to maintain. Edges are classified (ring / seam / fold / triangulation)
-so each can be coloured and toggled, and the fill is painted before that triangle's own edges, which
-gives correct occlusion for free.
+**Screen sizes.** Phones show one thing at a time. From 900 px the drawing and the sizes sit side by side, and from
+1500 px the flat pattern stays open next to the 3D part.
+
+## The 3D drawing
+
+Canvas 2D with a painter's algorithm in `ui/canvas.js`, not WebGL. For a sheet-metal shell of a few dozen
+triangles, back-to-front painting is exact enough and behaves identically everywhere, with no context to lose.
 
 ## Offline
 
@@ -75,21 +82,20 @@ references a remote URL, so the "no dependencies" claim cannot rot.
 
 Miter bends are a second product on the same rails. `core/miter.js` builds a model with the same surface shape
 the transition model has — `verts`, `tris`, `base`/`top` rings, `metrics`, `warnings` — plus an explicit
-`edgeKinds` map, so the 3D viewer and the OBJ/STL exporters take it unchanged. Its development, schedules and
+`edgeKinds` map, so the 3D drawing and the OBJ/STL exporters take it unchanged. Its development, schedules and
 ordinate table live in the same module; `draw/miter.js` builds the pattern sheet and the elevation/section on
 the shared drawing model, so SVG and DXF need nothing new, and `ui/miterReport.js` renders the report.
 
 `params.mode` (`'transition'` or `'miter'`) selects the product; the miter inputs live under `params.miter`, so
-both jobs survive in local storage and in a shared URL, and switching back and forth loses nothing. `app.js`
-dispatches on `model.kind` for every view and export.
+both survive in a saved part and in a shared link. The part definition chooses every view and export.
 
-## Adding a new shape
+## Adding a new opening shape
 
 1. Add the kind to `SHAPE_KINDS` and to `normalizeShape()` in `src/core/profiles.js`. If it can be
    expressed as a rounded rectangle (a circle and a flat oval both can), that is all the geometry
    needed; otherwise add a sampler that returns the same `4k+8` ring structure.
-2. Add its fields to `shapeFieldsHTML()`, `readShape()` and `writeShape()` in `src/ui/controls.js`.
-3. Add a preset to `src/core/presets.js`.
+2. Add its inputs to `openingFields()` in `src/parts/transition.js`.
+3. Add a preset to `src/core/presets.js` and list it in `src/parts/catalogue.js`.
 
 Nothing else changes: development, dimensioning, DXF, 3D and the report all work off the ring.
 The catalogue tests iterate over `PRESETS`, so the new geometry is covered the moment it is listed.

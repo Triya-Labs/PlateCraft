@@ -7,6 +7,7 @@
  * @module draw/miter
  */
 
+import { bendNote } from '../core/bend.js';
 import { Drawing, LAYERS } from './drawing.js';
 import { dimAligned, dimH, dimV, dimStyle, edgeLabel, fmtLen } from './dims.js';
 import { piecePoint, pieceEnds, ordinateTable } from '../core/miter.js';
@@ -17,9 +18,9 @@ const deg = (r) => (r * 180) / Math.PI;
 /* ------------------------------------------------------------ pattern sheet */
 
 /**
- * @param {object} model buildMiter() result
- * @param {object} dev developMiter() result
- * @param {object} [opts] {dimensions:'none'|'labels'|'full', numbers, bendLines, notes, titleBlock}
+ * @param {Record<string, any>} model buildMiter() result
+ * @param {Record<string, any>} dev developMiter() result
+ * @param {Record<string, any>} [opts] {dimensions:'none'|'labels'|'full', numbers, bendLines, notes, titleBlock}
  */
 export function buildMiterSheet(model, dev, opts = {}) {
   const o = { dimensions: 'labels', numbers: true, bendLines: true, titleBlock: true, notes: true, ...opts };
@@ -144,6 +145,7 @@ export function miterNoteLines(model, dev) {
     `${mt.centreToFace === null ? `CENTRE TO CENTRE ${mt.centreToCentre.toFixed(1)}` : `CENTRE TO FACE ${mt.centreToFace.toFixed(1)}`}   PIPE LENGTH NESTED ${mt.pipeLength.toFixed(0)}   WELD/JOINT ${mt.jointWeld.toFixed(0)}   WEIGHT ${mt.weight.toFixed(2)} kg`,
     'ALL DIMENSIONS ARE TRUE LENGTHS IN MILLIMETRES - PLOT AT 1:1 - NUMBERED LINES ARE ORDINATES (SEE REPORT)',
     `SOLID = CUT   DASHED = ${sec.kind === 'rect' && sec.r < 1e-9 ? 'FOLD / ' : ''}MARKING LINE   TL = TANGENT LINE   STAGGER SEAMS ON ADJACENT PIECES`,
+    ...(sec.bend && m.surface !== 'outside' ? [bendNote(p)] : []),
     'PATTERN IS VIEWED FROM OUTSIDE THE DUCT, INLET SIDE DOWN',
   ];
 }
@@ -178,8 +180,8 @@ function titleBlock(sheet, model, total, h, nNotes) {
 
 /**
  * Elevation in the plane of the bend, with the section beside it.
- * @param {object} model
- * @param {{dims:boolean, titles:boolean, section:boolean}} [opts]
+ * @param {Record<string, any>} model
+ * @param {{dims?:boolean, titles?:boolean, section?:boolean}} [opts]
  */
 export function buildMiterViews(model, opts = {}) {
   const o = { dims: true, titles: true, section: true, ...opts };

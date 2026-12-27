@@ -1,0 +1,110 @@
+/**
+ * Retakes the help screenshots from the built app, on a phone and on a laptop.
+ *
+ *   npm run help:shots             all of them
+ *   npm run help:shots -- mark     only the ones named
+ *
+ * Each entry says how to get to a screen from a freshly opened app. Waits are
+ * for something on the screen, never for a time, so runs give the same picture.
+ */
+
+import { createServer } from 'node:http';
+import { createRequire } from 'node:module';
+import { execFileSync } from 'node:child_process';
+import { readFileSync, writeFileSync, mkdirSync, existsSync, statSync } from 'node:fs';
+import { dirname, extname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { presetParams } from '../../src/core/presets.js';
+import { encodeJob } from './job-link.mjs';
+import { FIRST_PART } from './values.mjs';
+
+const require = createRequire(import.meta.url);
+const { chromium } = (() => {
+  for (const id of ['playwright', '/opt/node22/lib/node_modules/playwright']) {
+    try { return require(id); } catch { /* try next */ }
+  }
+  throw new Error('playwright is required to take screenshots');
+})();
+
+const tap = (page, act, value) => page.click(`[data-do="${act}"]${value === undefined ? '' : `[data-value="${value}"]`}`);
+
+/** Scroll so that something sits at the top of the page. */
+const bring = (page, sel) => page.locator(sel).first().evaluate((el) => el.scrollIntoView({ block: 'start' }));
+
+/** id → the part to open, the screen, and what to do there. */
+const SHOTS = {
+  part: { job: FIRST_PART, screen: 'part' },
+  shapes: { screen: 'shapes' },
+  search: { screen: 'shapes', act: (p) => p.fill('input[type=search]', 'silo') },
+  keypad: { job: FIRST_PART, screen: 'part', act: (p) => tap(p, 'part.edit', 'height') },
+  flat: { job: FIRST_PART, screen: 'part', act: (p) => tap(p, 'part.view', 'flat') },
+  offset: { job: { ...presetParams('rc-offset'), pieces: 1 }, screen: 'part' },
+  elbow: { job: presetParams('elbow-90'), screen: 'part' },
+  hopper: { job: presetParams('hopper-panels'), screen: 'part' },
+  branch: { job: presetParams('branch-45'), screen: 'part' },
+  cone: { job: presetParams('cone-frustum'), screen: 'part' },
+  mark: { job: FIRST_PART, screen: 'mark', act: async (p) => { for (let i = 0; i < 5; i++) await tap(p, 'mark.step', '1'); } },
+  cut: { job: FIRST_PART, screen: 'output' },
+  print: { job: FIRST_PART, screen: 'output', act: (p) => bring(p, '[data-sec="print"]') },
+  bom: { job: { ...FIRST_PART, pieces: 4 }, screen: 'output', act: async (p) => { await p.waitForSelector('.out-nest'); await bring(p, '.out-group .out-grid'); } },
+  settings: { screen: 'settings' },
+};
+const SIZES = {
+  phone: { viewport: { width: 390, height: 780 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true },
+  wide: { viewport: { width: 1280, height: 760 }, deviceScaleFactor: 2 },
+};
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '../..');
+const out = join(root, 'help/img');
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.png': 'image/png', '.webp': 'image/webp', '.woff2': 'font/woff2', '.webmanifest': 'application/manifest+json' };
+
+execFileSync(process.execPath, [join(root, 'tools/build.mjs')], { stdio: 'inherit' });
+const server = createServer((req, res) => {
+  let path = join(root, 'dist', decodeURIComponent(new URL(req.url, 'http://x').pathname));
+  if (existsSync(path) && statSync(path).isDirectory()) path = join(path, 'index.html');
+  if (!existsSync(path)) { res.writeHead(404); res.end(); return; }
+  res.writeHead(200, { 'Content-Type': TYPES[extname(path)] || 'application/octet-stream' });
+  res.end(readFileSync(path));
+});
+await new Promise((r) => server.listen(0, '127.0.0.1', r));
+const base = `http://127.0.0.1:${server.address().port}/`;
+
+const only = process.argv.slice(2);
+for (const id of only) if (!SHOTS[id]) throw new Error(`no screenshot called ${id}`);
+mkdirSync(out, { recursive: true });
+const browser = await chromium.launch();
+const failed = [];
+try {
+  for (const [size, options] of Object.entries(SIZES)) {
+    for (const [id, shot] of Object.entries(SHOTS)) {
+      if (only.length && !only.includes(id)) continue;
+      const context = await browser.newContext({ ...options, colorScheme: 'light', reducedMotion: 'reduce', serviceWorkers: 'block' });
+      const page = await context.newPage();
+      const errors = [];
+      page.on('pageerror', (e) => errors.push(String(e)));
+      page.setDefaultTimeout(8000);
+      try {
+        await page.goto(base + (shot.job ? `#j=${encodeJob(shot.job)}` : ''), { waitUntil: 'networkidle' });
+        await page.evaluate((s) => { location.hash = s; }, shot.screen);
+        await page.evaluate(() => document.fonts.ready);
+        await shot.act?.(page);
+        await page.evaluate(() => new Promise((r) => { requestAnimationFrame(() => requestAnimationFrame(r)); }));
+        if (errors.length) throw new Error(errors.join(' | '));
+        const png = await page.screenshot();
+        const webp = await page.evaluate(async (src) => {
+          const img = new Image(); img.src = src; await img.decode();
+          const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+          c.getContext('2d').drawImage(img, 0, 0);
+          return c.toDataURL('image/webp', 0.86).split(',')[1];
+        }, `data:image/png;base64,${png.toString('base64')}`);
+        const file = Buffer.from(webp, 'base64');
+        writeFileSync(join(out, `${id}-${size}.webp`), file);
+        console.log(`${id}-${size}.webp  ${(file.length / 1024).toFixed(0)} KB`);
+      } catch (e) {
+        failed.push(`${id}-${size}: ${String(e.message).split('\n')[0]}`);
+      }
+      await context.close();
+    }
+  }
+} finally { await browser.close(); server.close(); }
+if (failed.length) { console.error(`Not taken:\n${failed.join('\n')}`); process.exitCode = 1; }

@@ -42,7 +42,7 @@ export const STATION_LABELS = {
 /**
  * Reduce a UI shape spec to the two internal primitives: a rounded rectangle
  * (which also covers squares, circles and flat ovals) or an ellipse.
- * @param {object} spec shape spec from the UI
+ * @param {Record<string, any>} spec shape spec from the UI
  * @returns {{kind:'rrect'|'ellipse', x:number, y:number, radii:number[]}}
  */
 export function normalizeShape(spec) {
@@ -146,7 +146,7 @@ export function ringRegions(k) {
 
 /**
  * Sample a profile into its station ring.
- * @param {object} spec shape spec
+ * @param {Record<string, any>} spec shape spec
  * @param {number} k segments per corner (divisions / 4)
  * @param {number} [rotation] in-plane rotation in degrees, applied after sampling
  * @param {boolean} [trueGirth] push curved edges out slightly so their chords add
@@ -270,18 +270,19 @@ export function profileArea(spec) {
 export const sizeRefName = (ref) => ({ id: 'inside', od: 'outside' }[ref] || 'mid-thickness');
 
 /** Human-readable one-line description of a shape spec. */
-export function describeShape(spec, unit = 'mm') {
+export function describeShape(spec, unit = 'mm', num = fmt) {
   const s = spec || {};
+  const tail = unit ? ` ${unit}` : '';
   switch (s.kind) {
-    case 'circle': return `Ø${fmt(s.d)} ${unit}`;
-    case 'obround': return `Flat-oval ${fmt(s.x)} × ${fmt(s.y)} ${unit}`;
-    case 'ellipse': return `Ellipse ${fmt(s.dx)} × ${fmt(s.dy)} ${unit}`;
+    case 'circle': return `Ø${num(s.d)}${tail}`;
+    case 'obround': return `Flat-oval ${num(s.x)} × ${num(s.y)}${tail}`;
+    case 'ellipse': return `Ellipse ${num(s.dx)} × ${num(s.dy)}${tail}`;
     default: {
       const r = normalizeShape(s).radii; // as cut, after clamping
       const anyR = r.some((v) => Number(v) > 0);
       const uniform = r.every((v) => Math.abs((Number(v) || 0) - (Number(r[0]) || 0)) < 1e-9);
-      const rt = !anyR ? '' : uniform ? ` R${fmt(r[0])}` : ` R${r.map(fmt).join('/')}`;
-      return `${fmt(s.x)} × ${fmt(s.y)}${rt} ${unit}`;
+      const rt = !anyR ? '' : uniform ? ` R${num(r[0])}` : ` R${r.map((v) => num(v)).join('/')}`;
+      return `${num(s.x)} × ${num(s.y)}${rt}${tail}`;
     }
   }
 }

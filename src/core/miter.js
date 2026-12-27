@@ -34,6 +34,7 @@
  */
 
 import { add, mul, dist3, triArea } from './vec.js';
+import { bendOf, DEFAULT_K } from './bend.js';
 
 /** Default miter-bend parameters (stored under `params.miter`). */
 export function defaultMiterParams() {
@@ -105,6 +106,20 @@ export function patternSection(m, t) {
 }
 
 /**
+ * Press-brake corners of a wrapped rectangular duct: a small arc at the pattern
+ * surface whose developed length is the neutral arc. Separate panels, rolled
+ * corners and round pipe have none.
+ */
+export function brakeCorner(m, sec, params) {
+  if (sec.kind !== 'rect' || sec.r > 1e-9 || m.rectSplit === 'panels') return null;
+  const { t, r, k } = bendOf(params);
+  if (!(t > 0)) return null;
+  const at = Math.min(r + (m.surface === 'outside' ? t : t / 2), sec.w / 2 * 0.999, sec.h / 2 * 0.999);
+  // A wrap-around template covers the real outside; a blank gets the neutral arc.
+  return { r: at, scale: m.surface === 'outside' ? 1 : (r + k * t) / at };
+}
+
+/**
  * Walk the cross-section once, counter-clockwise viewed from the outlet,
  * starting at the seam. Every sample carries its exact girth position `s`
  * (arc length, not chord), its offset `u` toward the heel and `v` across the
@@ -112,7 +127,7 @@ export function patternSection(m, t) {
  * ordinate table; `fold` flags a sharp corner (a real brake line).
  */
 export function sectionPath(sec, m) {
-  const els = sec.kind === 'circle' ? circleElements(sec, m) : rectElements(sec);
+  const els = sec.kind === 'circle' ? circleElements(sec, m) : rectElements(sec, m);
   // Each element is {type:'line', a, b, label?} or {type:'arc', c, r, a0, a1}
   const pts = [];
   let s = 0;
@@ -131,7 +146,7 @@ export function sectionPath(sec, m) {
       push(e.c[0] + e.r * Math.cos(e.a0), e.c[1] + e.r * Math.sin(e.a0), e.flagsAt?.(0) || {});
       for (let i = 1; i <= e.steps; i++) {
         const th = e.a0 + ((e.a1 - e.a0) * i) / e.steps;
-        s = s0 + e.r * Math.abs(th - e.a0);
+        s = s0 + e.r * Math.abs(th - e.a0) * (e.scale ?? 1);
         push(e.c[0] + e.r * Math.cos(th), e.c[1] + e.r * Math.sin(th), e.flagsAt?.(i) || {});
       }
     }
@@ -170,9 +185,11 @@ function circleElements(sec, m) {
  * Rectangular / radiused-rectangular section as lines and quarter arcs.
  * Starts at the heel centre (u = +w/2) and is then rotated to the seam.
  */
-function rectElements(sec) {
-  const { w, h, r } = sec;
+function rectElements(sec, m = {}) {
+  const { w, h } = sec;
   const hx = w / 2, hy = h / 2;
+  if (sec.bend) return bentRectElements(sec, m);
+  const { r } = sec;
   const sharp = r < 1e-9;
   const els = [];
   const corner = (cx, cy, q) => {
@@ -196,6 +213,33 @@ function rectElements(sec) {
   els.push({ type: 'line', a: [0, -hy], b: [hx - r, -hy], endFlags: cflag });
   corner(hx - r, -hy + r, 3);
   els.push({ type: 'line', a: [hx, -hy + r], b: [hx, 0], startFlags: cflag, endFlags: { mark: true } });
+  return els;
+}
+
+/** Sharp-cornered duct as folded on a brake: flats joined by bends, marked at the bend centre. */
+function bentRectElements(sec, m) {
+  const hx = sec.w / 2, hy = sec.h / 2;
+  const corners = [[1, 1], [-1, 1], [-1, -1], [1, -1]];
+  // A seam on a corner is not a bend, so that corner stays sharp.
+  const rs = corners.map((_, q) => (q === 0 && m.seam === 'corner' ? 0 : sec.bend.r));
+  const mids = [[hx, 0, 'heel'], [0, hy, 'side'], [-hx, 0, 'throat'], [0, -hy, 'side']];
+  const els = [];
+  for (let q = 0; q < 4; q++) {
+    const [su, sv] = corners[q], r = rs[q];
+    const a = q % 2 ? [su * (hx - r), sv * hy] : [su * hx, sv * (hy - r)];
+    const b = q % 2 ? [su * hx, sv * (hy - r)] : [su * (hx - r), sv * hy];
+    const [m0, m1] = [mids[q], mids[(q + 1) % 4]];
+    const flag = r ? {} : { mark: true, fold: true, label: 'corner' };
+    els.push({ type: 'line', a: m0, b: a, startFlags: { mark: true, label: m0[2] }, endFlags: flag });
+    if (r) {
+      els.push({
+        type: 'arc', c: [su * (hx - r), sv * (hy - r)], r, scale: sec.bend.scale, steps: 8,
+        a0: (Math.PI / 2) * q, a1: (Math.PI / 2) * (q + 1),
+        flagsAt: (i) => (i === 4 ? { mark: true, fold: true, label: 'corner' } : {}),
+      });
+    }
+    els.push({ type: 'line', a: b, b: m1, startFlags: flag, endFlags: { mark: true, label: q < 3 ? m1[2] : '' } });
+  }
   return els;
 }
 
@@ -262,13 +306,15 @@ export function piecePoint(pa, R, u, v, lam) {
  * Build the complete miter-bend model: 3D mesh (in the same shape the
  * transition model uses, so the 3D viewer and OBJ/STL exporters work on it
  * unchanged), metrics and warnings.
- * @param {object} params full app parameter set; geometry is read from `params.miter`
+ * @param {Record<string, any>} params full app parameter set; geometry is read from `params.miter`
  */
 export function buildMiter(params) {
   const m = normalizeMiter(params.miter);
   const t = Number(params.thickness) || 0;
   const sec = patternSection(m, t);
   const meanSec = patternSection({ ...m, surface: 'neutral' }, t);
+  sec.bend = brakeCorner(m, sec, params);
+  meanSec.bend = brakeCorner({ ...m, surface: 'neutral' }, meanSec, params);
   const path = rotatePath(sectionPath(sec, m), sec, m.seam);
   // Number the division lines once, from the seam, so the ordinate table, the
   // section view and every pattern (panels included) use the same numbers.
@@ -392,6 +438,9 @@ export function materialWarnings(p) {
   const w = [];
   if (t === 0) w.push({ level: 'warn', text: 'Thickness is blank or zero: the weight is zero and no plate thickness is allowed for.' });
   if (rho === 0) w.push({ level: 'warn', text: 'Density is blank or zero: the weight is zero.' });
+  const { radius = 0, k = DEFAULT_K } = p.bend || {};
+  if (!(radius >= 0)) w.push({ level: 'error', text: 'The bend radius cannot be negative.' });
+  if (!(k > 0 && k <= 1)) w.push({ level: 'error', text: 'The K-factor must be above 0 and no more than 1. Use 0.44 if you have no test bend.' });
   return w;
 }
 

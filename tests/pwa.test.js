@@ -18,7 +18,9 @@ function walk(dir, out = []) {
 
 test('the service worker precaches every source file', () => {
   const sw = read('sw.js');
-  const listed = new Set([...sw.matchAll(/'\.\/([^']+)'/g)].map((m) => m[1]));
+  const entries = [...sw.slice(0, sw.indexOf('];')).matchAll(/'\.\/([^']+)'/g)].map((m) => m[1]);
+  const listed = new Set(entries);
+  assert.equal(entries.length, listed.size, 'a file listed twice makes the whole offline install fail');
   for (const f of walk('src')) {
     assert.ok(listed.has(f), `${f} is missing from the service worker shell list`);
   }
@@ -43,13 +45,13 @@ test('index.html only references files that exist', () => {
   const html = read('index.html');
   const refs = [...html.matchAll(/(?:href|src)="([^"#:]+)"/g)].map((x) => x[1]);
   assert.ok(refs.length > 3);
-  for (const r of refs) assert.ok(existsSync(join(root, r)), `index.html references missing ${r}`);
+  for (const r of refs.filter((x) => x !== 'help/')) assert.ok(existsSync(join(root, r)), `index.html references missing ${r}`);
   assert.ok(html.includes('type="module"'), 'the app is loaded as an ES module');
   assert.ok(html.includes('data-theme="light"'), 'light theme is the default');
 });
 
 // Outbound links the user may follow. They are never fetched by the app.
-const LINKS = ['https://www.openengtools.com', 'https://github.com/Triya-Labs/Duct_Transitions'];
+const LINKS = ['https://openengtools.com', 'https://github.com/Triya-Labs/PlateCraft'];
 
 test('nothing loads from the network — the app has no runtime dependencies', () => {
   const files = [...walk('src'), 'index.html', 'sw.js'];
@@ -70,12 +72,12 @@ test('nothing loads from the network — the app has no runtime dependencies', (
   assert.ok(!/\bfetch\(|importScripts\(/.test(read('src/ui/about.js')));
 });
 
-test('homepage and issue-report links are in the header and the panel', () => {
+test('homepage and issue-report links are in the top bar, and the repository is in About', () => {
   const html = read('index.html');
-  assert.ok(/id="lnkHome"[^>]+href="https:\/\/www\.openengtools\.com"/.test(html), 'header homepage button');
-  assert.ok(/class="brand"[^>]+href="https:\/\/www\.openengtools\.com"/.test(html), 'brand links home');
-  assert.ok(/id="lnkIssue"[^>]+href="https:\/\/github\.com\/Triya-Labs\/Duct_Transitions\/issues\/new"/.test(html), 'header issue button');
-  assert.ok(/id="lnkIssueFoot"/.test(html), 'panel footer issue link');
+  assert.ok(/id="lnkHome"[^>]+href="https:\/\/openengtools\.com"/.test(html), 'header homepage button');
+  assert.ok(/id="lnkHelp" href="help\/" target="_blank"/.test(html), 'help opens in a new tab');
+  assert.ok(/id="lnkIssue"[^>]+href="https:\/\/github\.com\/Triya-Labs\/PlateCraft\/issues\/new"/.test(html), 'header issue button');
+  assert.ok(/id="lnkRepo" href="\$\{REPO_URL\}"/.test(read('src/ui/settingsScreen.js')), 'repository link in About');
   for (const m of html.matchAll(/<a [^>]*target="_blank"[^>]*>/g)) assert.ok(/rel="noopener"/.test(m[0]), `${m[0]} needs rel=noopener`);
 });
 
@@ -85,7 +87,7 @@ test('the pre-filled issue carries the version and the job, and stays a valid le
   assert.equal(APP_VERSION, pkg.version, 'about.js and package.json agree on the version');
   const job = 'https://ducts.example/#j=abc123';
   const u = new URL(issueUrl({ mode: 'miter', jobUrl: job, userAgent: 'test' }));
-  assert.equal(u.origin + u.pathname, 'https://github.com/Triya-Labs/Duct_Transitions/issues/new');
+  assert.equal(u.origin + u.pathname, 'https://github.com/Triya-Labs/PlateCraft/issues/new');
   const body = u.searchParams.get('body');
   assert.ok(body.includes(APP_VERSION) && body.includes(job) && body.includes('Miter bend'));
   assert.ok(u.searchParams.get('title').startsWith('[Miter bend]'));

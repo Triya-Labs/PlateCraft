@@ -30,6 +30,7 @@ const fmt = (v, dp = 1) => {
  * @param {number[]} p2
  * @param {number} off perpendicular offset (sign chooses the side)
  * @param {string} [label] defaults to the measured length
+ * @param {Record<string, any>} [st] proportions from dimStyle()
  */
 export function dimAligned(dw, p1, p2, off, label, st) {
   const L = Math.hypot(p2[0] - p1[0], p2[1] - p1[1]);

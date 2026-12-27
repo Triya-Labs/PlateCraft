@@ -12,18 +12,15 @@ import { renderSVG, fitViewBox, PALETTES } from '../render/svg.js';
 import { currentTheme } from './theme.js';
 
 export class Viewport2D {
-  /** @param {HTMLElement} host a `.stage` element */
+  /** @param {HTMLElement} host the element to fill */
   constructor(host) {
     this.host = host;
     this.drawing = null;
     this.viewBox = null;
     this.svg = null;
-    this._drag = null;
-    this._pinch = null;
     host.insertAdjacentHTML('beforeend',
-      '<div class="scalebar"><div class="bar"></div><span></span></div><div class="hud"></div>');
+      '<div class="scalebar"><div class="rule"></div><span></span></div>');
     this.scalebar = host.querySelector('.scalebar');
-    this.hud = host.querySelector('.hud');
     this._bind();
   }
 
@@ -106,12 +103,9 @@ export class Viewport2D {
     const pow = 10 ** Math.floor(Math.log10(Math.max(target, 1e-6)));
     const nice = [1, 2, 5, 10].map((m) => m * pow).find((v) => v >= target) || pow;
     const px = nice / mmPerPx;
-    const bar = this.scalebar.querySelector('.bar');
+    const bar = this.scalebar.querySelector('.rule');
     bar.style.width = `${px.toFixed(1)}px`;
     this.scalebar.querySelector('span').textContent = nice >= 1000 ? `${(nice / 1000).toFixed(nice % 1000 ? 1 : 0)} m` : `${nice} mm`;
-    const pxPerMm = 1 / mmPerPx;
-    const ratio = pxPerMm >= 1 ? `${pxPerMm.toFixed(2)} : 1` : `1 : ${(1 / pxPerMm).toFixed(1)}`;
-    this.hud.textContent = `screen scale ${ratio}`;
   }
 
   _bind() {
@@ -121,22 +115,27 @@ export class Viewport2D {
       this.zoomBy(Math.exp(-e.deltaY * 0.0016), e.clientX, e.clientY);
     }, { passive: false });
 
+    const touches = new Map();
+    let spread = 0;
     h.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 && e.button !== 1) return;
       h.setPointerCapture(e.pointerId);
-      this._drag = { x: e.clientX, y: e.clientY };
-      h.style.cursor = 'grabbing';
+      touches.set(e.pointerId, [e.clientX, e.clientY]);
+      spread = 0;
     });
     h.addEventListener('pointermove', (e) => {
-      if (!this._drag) return;
-      this.panBy(e.clientX - this._drag.x, e.clientY - this._drag.y);
-      this._drag = { x: e.clientX, y: e.clientY };
+      const was = touches.get(e.pointerId);
+      if (!was) return;
+      touches.set(e.pointerId, [e.clientX, e.clientY]);
+      const share = touches.size === 2 ? 0.5 : 1; // each finger reports its own half of a two-finger pan
+      this.panBy((e.clientX - was[0]) * share, (e.clientY - was[1]) * share);
+      if (touches.size !== 2) return;
+      const [a, b] = [...touches.values()];
+      const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (spread) this.zoomBy(d / spread, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
+      spread = d;
     });
-    const end = (e) => {
-      this._drag = null;
-      h.style.cursor = '';
-      if (e.pointerId !== undefined && h.hasPointerCapture?.(e.pointerId)) h.releasePointerCapture(e.pointerId);
-    };
+    const end = (e) => { touches.delete(e.pointerId); spread = 0; };
     h.addEventListener('pointerup', end);
     h.addEventListener('pointercancel', end);
     h.addEventListener('dblclick', () => this.fit());

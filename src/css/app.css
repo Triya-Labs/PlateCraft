@@ -126,8 +126,8 @@ h2{font-size:20px;line-height:1.2;font-weight:700}
 .facts div{line-height:1.15;white-space:nowrap;font-size:18px}
 .facts small{display:block;font:500 13px/1.2 Barlow,sans-serif;color:var(--mute)}
 .facts .fix{white-space:normal;flex:1 0 100%;display:flex;align-items:center;justify-content:space-between;gap:10px;color:var(--warn);font-weight:600;font-size:15px;line-height:1.25}
-.facts .fix a{flex:none}
 .facts .fix button{flex:none;min-height:44px;padding:0 14px;border-radius:8px;background:var(--sel);color:var(--sel-ink)}
+.facts .fix a{flex:none;white-space:nowrap;padding:12px 0}
 .controls{display:grid;grid-template-rows:auto minmax(0,1fr) auto}
 .tabs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;border-bottom:1px solid var(--line)}
 .tabs button{min-height:46px;font-weight:600;color:var(--mute)}
@@ -321,6 +321,9 @@ details.method .body p{margin:10px 0}
  .mark{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 420px}.mark .bar{grid-column:1/3}
  .say{align-content:center;padding:28px}
 }
+/* A mouse cannot swipe, so with one, or with room to spare, the filters wrap and all of them show. */
+@media(min-width:900px),(hover:hover) and (pointer:fine){.chips{flex-wrap:wrap;overflow:visible}}
+@media(max-width:899px) and (hover:hover) and (pointer:fine),(min-width:900px) and (max-width:1199px),(min-width:900px) and (max-height:700px){.chips{position:static}}
 /* Wide desktop: the flat pattern stays open beside the part. */
 @media(min-width:1500px){
  :root{--wide:1560px}.wrap:not(.narrow){max-width:var(--wide)}

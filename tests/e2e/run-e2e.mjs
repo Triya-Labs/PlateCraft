@@ -478,6 +478,9 @@ check('a save from another window is not overwritten', jobs.clash === true);
 check('a backup restores what was removed and skips what is there', `${jobs.restoreSame}` === '0,2' && `${jobs.restored}` === '1,1,ft,50');
 check('restoring never replaces a job that has changed', jobs.kept[0] === 1 && jobs.kept[1] === 'Changed here' && jobs.listed === 3);
 
+/** Shape filters a mouse cannot get to, because they lie past the edge. */
+const hiddenFilters = (p) => p.$$eval('.chip', (all) => all.filter((b) => b.getBoundingClientRect().right > innerWidth).map((b) => `out of reach: ${b.textContent}`));
+
 // --- screen sizes --------------------------------------------------------
 for (const [name, width, height] of [['small phone', 360, 640], ['phone', 390, 844], ['phone on its side', 844, 390], ['tablet', 820, 1180], ['laptop', 1366, 768], ['desktop', 1920, 1080], ['large screen', 2560, 1440]]) {
   await page.setViewportSize({ width, height });
@@ -493,7 +496,18 @@ for (const [name, width, height] of [['small phone', 360, 640], ['phone', 390, 8
       return out;
     }, screen));
   }
+  await open('shapes');
+  bad.push(...await hiddenFilters(page));
   check(`every screen fits a ${name} with full-size controls`, bad.length === 0, bad.slice(0, 4).join(' | '));
+}
+{
+  const phone = await browser.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
+  const p = await phone.newPage();
+  await p.goto(page.url().split('#')[0]);
+  await p.waitForSelector('.chip');
+  const row = await p.$eval('.chips', (el) => { el.scrollLeft = 9999; return { tall: el.clientHeight, end: el.lastElementChild.getBoundingClientRect().right }; });
+  check('the shape filters stay in one row to swipe on a phone', row.tall < 80 && row.end <= 390, JSON.stringify(row));
+  await phone.close();
 }
 await page.setViewportSize({ width: 1920, height: 1080 });
 await open('part');
@@ -687,6 +701,10 @@ await together([['es', 'Ajustes'], ['hi', 'सेटिंग्स'], ['zh', '�
   check(`${lang}: the app is translated`, said === word, said);
   check(`${lang}: Settings says it awaits a native speaker's check`, warned);
   check(`${lang}: no text on the screens is left in English`, left.size === 0, [...left].slice(0, 12).join(' | '));
+  await open('shapes', p);
+  const far = [];
+  for (const width of [360, 960, 1366, 1920]) { await p.setViewportSize({ width, height: 900 }); far.push(...await hiddenFilters(p)); }
+  check(`${lang}: a mouse reaches every shape filter at every width`, far.length === 0, far.join(' | '));
   check(`${lang}: every screen fits a small phone`, wide.length === 0, wide.join(', '));
 });
 await open('settings');

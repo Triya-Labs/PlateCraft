@@ -11,7 +11,8 @@
 import { sub, cross, norm3 } from '../core/vec.js';
 
 /** Triangle list of the surface (optionally with the two openings capped). */
-export function surfaceTriangles(model, { caps = false } = {}) {
+export function surfaceTriangles(built, { caps = false } = {}) {
+  const model = built.shown || built;
   const out = model.tris.filter((t) => !t.degenerate).map((t) => t.v.map((i) => model.verts[i]));
   if (caps) {
     const fan = (ring, flip) => {

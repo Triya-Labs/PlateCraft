@@ -79,6 +79,8 @@ export const hopper = {
     ];
   },
   build: buildHopper,
+  stiffen: () => true,
+  cornerSeams: () => true,
   edges: () => joints({ end1: 'Outlet flange', end2: 'Top flange', seam: 'Corner seams' }),
   facts: ({ data }) => [['Corner slope', `${deg(data.valley).toFixed(1)}°`]],
 

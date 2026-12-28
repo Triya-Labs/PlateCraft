@@ -7,6 +7,7 @@
 
 import { unrollCylinder, unrollCone, unrollConeTrimmed, coneOf, coneRho, halfTurn, TAU } from '../flat/rolled.js';
 import { rectPath, arcPath } from '../flat/path.js';
+import { squareCutOverlap, bevelAdvice } from '../bend.js';
 import { Mesh } from '../flat/mesh.js';
 import { norm3, dot } from '../vec.js';
 import { readNumbers, metalChecks, failed, shapeModel, toMean, rad, deg, err, warn, info } from './common.js';
@@ -82,6 +83,8 @@ export function buildTaperBend(params) {
     const a = (TAU * i) / N;
     if (height(j + 1)(a) - height(j)(a) <= 0) { warnings.push(err('The cuts cross on the inside of the bend. Use a larger radius or fewer pieces.', 'taperBend.radius')); return stop(); }
   }
+  // At the heel or throat the cone's own slope adds to the lean of the cut.
+  warnings.push(...bevelAdvice(squareCutOverlap(beta + Math.atan(Math.abs(k)), t)));
   const from = Math.PI / 2, raws = [], pieces = [];
   for (let j = 0; j < n; j++) {
     const lo = height(j), hi = height(j + 1);
@@ -164,6 +167,7 @@ export function buildDome(params) {
   let excess = 0;
   const seam = -Math.PI / 2, z = (h) => H + v.skirt - h;
   if (petals) {
+    warnings.push(warn('This surface cannot be flattened exactly. Make one as a trial before you cut the rest.'));
     // Every ring of the petal keeps its true length, drawn as the arc of the
     // cone that touches the head there, spaced truly along the middle line.
     const steps = 60, side = [];
@@ -194,6 +198,9 @@ export function buildDome(params) {
   } else {
     const cuts = Array.from({ length: n + 1 }, (_, i) => sc + ((m.S - sc) * i) / n);
     const pts = cuts.map((s) => m.at(s));
+    // Slopes from the rim to the flat crown. Each joint shares its turn between the two plates.
+    const slopes = [...(v.skirt ? [Math.PI / 2] : []), ...pts.slice(1).map((q, i) => Math.atan2(q.h - pts[i].h, q.r - pts[i].r)).reverse(), 0];
+    warnings.push(...bevelAdvice(Math.max(...slopes.slice(1).map((q, i) => squareCutOverlap((slopes[i] - q) / 2, t)))));
     if (v.skirt) { raws.push({ ...unrollCylinder({ r: R, lo: () => 0, hi: () => v.skirt, edgeLo: 'end1', edgeHi: 'joint1' }), ordinates: [], name: 'Straight flange' }); mesh.grid([ring(R, 0, seam), ring(R, v.skirt, seam)], { closed: true, seams: [0] }); }
     for (let i = n - 1; i >= 0; i--) {
       const a = pts[i + 1], b = pts[i], u = unrollCone(coneOf(a.r, b.r, a.h - b.h), 0, TAU);
@@ -240,6 +247,7 @@ export function buildCladding(params) {
     const n = Math.round(v.pieces), beta = rad(v.angle) / (2 * (n - 1));
     if (v.radius <= r) { warnings.push(err(`The elbow radius must be more than half the insulated diameter, ${r.toFixed(1)} mm.`, 'cladding.radius')); return stop(); }
     const wide = (a) => (v.radius - r * Math.cos(a)) * Math.tan(beta); // a = 0 at the throat
+    warnings.push(...bevelAdvice(squareCutOverlap(beta, t)));
     const gore = (o) => unrollCylinder({ r, from: 0, to: TAU, divisions: v.divisions, edgeLo: 'end1', edgeHi: 'end2', ...o });
     raws.push({ ...gore({ lo: (a) => -wide(a), hi: wide }), name: 'Gore', qty: n - 2 }, { ...halfTurn(gore({ lo: (a) => -wide(a), hi: () => 0 })), name: 'End gore', qty: 2, row: 1 });
     const plane = (w) => Array.from({ length: N }, (_, i) => { const a = (TAU * i) / N, q = v.radius - r * Math.cos(a); return [v.radius - q * Math.cos(w), r * Math.sin(a), q * Math.sin(w)]; });
@@ -282,6 +290,7 @@ export function buildFlight(params) {
   const inner = Math.hypot(Math.PI * di, v.pitch), outer = Math.hypot(Math.PI * v.d, v.pitch);
   const ri = (wide * inner) / (outer - inner), ro = ri + wide, sweep = outer / ro;
   if (v.pitch > 1.5 * v.d) warnings.push(warn('The pitch is long for this diameter. The flat ring stretches a lot, so make one as a trial.', 'flight.pitch'));
+  warnings.push(warn('This surface cannot be flattened exactly. Make one as a trial before you cut the rest.'));
   const half = sweep / 2, o = arcPath([0, 0], ro, Math.PI / 2 - half, Math.PI / 2 + half);
   const back = arcPath([0, 0], ri, Math.PI / 2 + half, Math.PI / 2 - half);
   const contour = [...o, ...back], edges = contour.map((_, j) => (j === o.length - 1 ? 'seam1' : j === contour.length - 1 ? 'seam2' : 'free'));

@@ -190,7 +190,7 @@ function controls() {
   const top = $('.fields')?.scrollTop || 0;
   host.innerHTML = `<div class="tabs" role="group" aria-label="Part settings">${tabs.map(([t, n]) => `<button data-do="part.tab" data-value="${t}" ${pressed(view.tab === t)}>${n}</button>`).join('')}</div>
     <div class="fields">${html}</div>
-    <div class="finish"><a class="btn go" href="#mark">Mark out</a><a class="btn" href="#output">Print or cut</a><button class="btn" id="addToJob" data-do="part.job">${openEntry() ? `Job, ${esc(openEntry().mark)}` : 'Add to job'}</button></div>`;
+    <div class="finish"><a class="btn go" href="#mark">Mark out</a><a class="btn" href="#output">Print or cut</a><button class="btn" id="addToJob" data-do="part.job">${openEntry() ? `<span><span>Job</span> <span translate="no">${esc(openEntry().mark)}</span></span>` : 'Add to job'}</button></div>`;
   $('.fields').scrollTop = top;
   $('.fields').addEventListener('change', (e) => {
     if (e.target.tagName === 'SELECT') choose(fields[e.target.dataset.field], e.target.value);

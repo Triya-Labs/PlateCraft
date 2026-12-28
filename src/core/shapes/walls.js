@@ -96,10 +96,21 @@ export function buildRectY(params) {
   let lo = 0, hi = most;
   for (let i = 0; i < 80; i++) { const m = (lo + hi) / 2; if (xl(m) > xr(m)) lo = m; else hi = m; }
   const y = wl + wr > W + 1e-9 ? (lo + hi) / 2 : 0, crotch = [xl(y), y];
-  /** Trim a heel so it starts at the crotch. */
+  // The heels carry their thickness into the gap between the legs, where they are side by side. Their outer faces
+  // cross at a point above the crotch, and each heel starts where its outer corner is that point: the two touch and
+  // do not overlap. The cheeks are cut straight across under them, which closes the slit below.
+  const Ol = rl + wl + t, Or = rr + wr + t;
+  const ol = (q) => (al ? -W / 2 - rl + Math.sqrt(Math.max(0, Ol * Ol - q * q)) : -W / 2 + wl + t);
+  const or = (q) => (ar ? W / 2 + rr - Math.sqrt(Math.max(0, Or * Or - q * q)) : W / 2 - wr - t);
+  const reach = Math.min(al ? Ol * Math.sin(Math.min(al, Math.PI / 2)) : top, ar ? Or * Math.sin(Math.min(ar, Math.PI / 2)) : top);
+  if (ol(reach) >= or(reach) - 1e-9) { warnings.push(err('The legs do not come apart enough for this thickness. Turn them further.', v.al < v.ar ? 'rectY.al' : 'rectY.ar')); return stop(); }
+  let below = y, above = reach;
+  for (let i = 0; i < 80; i++) { const m = (below + above) / 2; if (ol(m) > or(m)) below = m; else above = m; }
+  const touch = (below + above) / 2, fl = Math.asin(Math.min(1, touch / Ol)), fr = Math.asin(Math.min(1, touch / Or));
+  /** Trim a heel to its start at the crotch. */
   const trim = (path, a, r, w, side) => {
-    if (!a) return [[...crotch, 0], path.at(-1)];
-    const from = Math.asin(Math.min(1, y / (r + w))), arc = join(arcPath([-r, 0], r + w, from, a), v.end ? [[-r + (r + w) * Math.cos(a) - v.end * Math.sin(a), (r + w) * Math.sin(a) + v.end * Math.cos(a), 0]] : []);
+    if (!a) return [[crotch[0], touch, 0], path.at(-1)];
+    const from = side < 0 ? fl : fr, arc = join(arcPath([-r, 0], r + w, from, a), v.end ? [[-r + (r + w) * Math.cos(a) - v.end * Math.sin(a), (r + w) * Math.sin(a) + v.end * Math.cos(a), 0]] : []);
     return side < 0 ? shift(arc, -W / 2) : shift(mirror(arc), W / 2);
   };
   const neck = y + v.start;
@@ -111,16 +122,16 @@ export function buildRectY(params) {
 
   const rev = (path) => { const q = reversePath([...path.slice(0, -1), [...path.at(-1).slice(0, 2), 0]]); return [...q.slice(0, -1), [...q.at(-1).slice(0, 2), 0]]; };
   // Anticlockwise: up the right throat, across its outlet, down the right heel, up the left heel, its outlet, down the left throat.
-  const parts = [right.throat, rev(right.heel), left.heel, rev(left.throat)], ends = ['end2', 'seam1', 'end2', 'end1'];
+  const parts = [right.throat, rev(right.heel), left.heel, rev(left.throat)], ends = ['end2', 'free', 'end2', 'end1'];
   const contour = [], edges = [];
   parts.forEach((path, i) => path.forEach((q, j) => {
     const last = j === path.length - 1;
-    if (last && i === 1) return; // the crotch starts the next path
+    if (last && i === 1 && gap(q, parts[2][0]) < 1e-9) return; // the crotch starts the next path
     contour.push([q[0], q[1], last ? 0 : q[2] || 0]); edges.push(last ? ends[i] : 'seam1');
   }));
   const same = Math.abs(v.wl - v.wr) + Math.abs(v.al - v.ar) + Math.abs(v.rl - v.rr) < 1e-9;
   /** @type {Record<string, any>[]} */
-  const raws = [{ contour, edges, name: 'Cheek', qty: 2, hand: same ? 'any' : 'pair', face: 'inside' }];
+  const raws = [{ contour, edges, name: 'Cheek', qty: 2, edgeNames: { free: 'Cut across the crotch' }, hand: same ? 'any' : 'pair', face: 'inside' }];
   const bend = bendOf(params), mesh = new Mesh();
   const flat = runPoints([...contour, contour[0]], h / 400 + 0.5).slice(0, -1);
   for (const z of [h / 2, -h / 2]) mesh.polygon(z > 0 ? flat : flat.slice().reverse(), (p) => [p[0], p[1], z], 'seam');
@@ -134,7 +145,7 @@ export function buildRectY(params) {
     const line = runPoints(path, h / 400 + 0.5), up = inside === 'left' ? 1 : -1;
     mesh.grid([line.map((p) => [p[0], p[1], (-up * h) / 2]), line.map((p) => [p[0], p[1], (up * h) / 2])]);
   }
-  return shapeModel('rectY', params, { raws, mesh, warnings, data: { crotch: neck, lengths, areas: [W * h, wl * h, wr * h], contour, h } });
+  return shapeModel('rectY', params, { raws, mesh, warnings, data: { crotch: neck, notch: Math.min(left.heel[0][1], right.heel[0][1]) + v.start, lengths, areas: [W * h, wl * h, wr * h], contour, h } });
 }
 
 /* ------------------------------------------------------------ polygon to round */

@@ -14,6 +14,11 @@ import { saved, len, weight, save } from './store.js';
 import * as jobs from './jobs.js';
 import { saveShop } from './shop.js';
 
+const day = (time) => new Date(time).toLocaleDateString(document.documentElement.lang, { day: 'numeric', month: 'short', year: 'numeric' });
+/** A job's name, which is the shop's own words, and what is in it. */
+export const jobTitle = (j) => (j.name ? `<b translate="no">${esc(j.name)}</b>` : '<b>Job without a name</b>');
+export const jobAbout = (j) => `${j.customer ? `<span translate="no">${esc(j.customer)}, </span>` : ''}<span>${j.parts} part${j.parts === 1 ? '' : 's'}</span>, <span translate="no">${day(j.modified)}</span>`;
+
 let others = [];
 let asking = ''; // id of the job whose Delete was pressed once
 let fromBackup = null; // shop tables and offcuts waiting for a yes or no
@@ -31,8 +36,8 @@ function draw(main = $('#main')) {
   const n = all.parts.length;
   main.innerHTML = `<div class="page"><div class="wrap jobwrap">
     <h1>Job</h1>
-    <div class="jobhead"><label><span>Job name or number</span><input data-job="name" value="${esc(job.name)}" maxlength="200" autocomplete="off"></label>
-      <label><span>Customer</span><input data-job="customer" value="${esc(job.customer)}" maxlength="200" autocomplete="off"></label></div>
+    <div class="jobhead"><label><span>Job name or number</span><input translate="no" data-job="name" value="${esc(job.name)}" maxlength="200" autocomplete="off"></label>
+      <label><span>Customer</span><input translate="no" data-job="customer" value="${esc(job.customer)}" maxlength="200" autocomplete="off"></label></div>
     ${jobs.isKept() ? '' : '<p class="notice warn">This browser is not letting the app save. Save the job as a file before you close it.</p>'}
     ${n ? `<div class="parts">${all.parts.map(row).join('')}</div>
       <div class="totals"><div><small>Pieces to cut</small><b class="num">${all.totals.pieces}</b></div>
@@ -72,7 +77,7 @@ function row(p) {
   const about = error ? `<span class="bad">${esc(error)}</span>` : `${r.totals.pieces === 1 ? 'Blank' : `${r.totals.pieces} blanks, biggest`} ${len(big.w)} × ${len(big.h)}, ${weight(r.totals.weight)}`;
   const open = menu === p.id;
   return `<div class="jobrow"><canvas data-entry="${p.id}" aria-hidden="true"></canvas>
-    <button class="jobname" data-do="job.edit" data-value="${p.id}" ${p.problem ? 'disabled' : ''}><b>${esc(p.mark)} ${esc(name)}</b><small>${about}</small></button>
+    <button class="jobname" data-do="job.edit" data-value="${p.id}" ${p.problem ? 'disabled' : ''}><b><span translate="no">${esc(p.mark)}</span> <span ${p.name ? 'translate="no"' : ''}>${esc(name)}</span></b><small>${about}</small></button>
     <div class="qty"><button data-do="job.less" data-value="${p.id}" aria-label="One fewer ${esc(p.mark)}" ${p.qty > 1 ? '' : 'disabled'}>−</button>
       <input class="num" data-qty="${p.id}" type="text" inputmode="numeric" value="${p.qty}" aria-label="Quantity of ${esc(p.mark)}">
       <button data-do="job.more" data-value="${p.id}" aria-label="One more ${esc(p.mark)}">+</button></div>
@@ -98,9 +103,8 @@ async function refreshOthers() {
 function drawOthers() {
   const host = $('#others');
   if (!host) return;
-  const day = (t) => new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
-  host.innerHTML = `${others.map((j) => `<div class="other"><button class="jobname" data-do="job.switch" data-value="${j.id}"><b>${esc(j.name || 'Job without a name')}</b>
-    <small>${j.customer ? `${esc(j.customer)}, ` : ''}${j.parts} part${j.parts === 1 ? '' : 's'}, ${day(j.modified)}</small></button>
+  host.innerHTML = `${others.map((j) => `<div class="other"><button class="jobname" data-do="job.switch" data-value="${j.id}">${jobTitle(j)}
+    <small>${jobAbout(j)}</small></button>
     <button class="more" data-do="job.erase" data-value="${j.id}">${asking === j.id ? 'Delete for good' : 'Delete'}</button></div>`).join('')}
     <button class="btn" data-do="job.fresh">Start a new job</button>`;
 }

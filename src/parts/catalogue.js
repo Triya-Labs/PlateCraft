@@ -20,6 +20,7 @@ export const FAMILIES = [
   { id: 'junction', name: 'Branches and Y-pieces', words: 'pipe piping process structure handrail exhaust' },
   { id: 'cone', name: 'Cones and round work', words: 'silo tank funnel cyclone reducer pipe' },
   { id: 'cladding', name: 'Insulation cladding', words: 'lagging jacket insulation pipe plant marine hvac' },
+  { id: 'roof', name: 'Roofing and flashing', words: 'roof chimney gutter rainwater weather' },
   { id: 'plate', name: 'Flanges and plates', words: 'flat plate cnc plasma laser structure bracket' },
   { id: 'oval', name: 'Oval and ellipse', words: 'spiral duct exhaust tank' },
 ];

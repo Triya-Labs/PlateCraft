@@ -7,6 +7,7 @@
 
 import { size, choice, list, heading, setPath, getPath } from '../parts/fields.js';
 import { JOINT_TYPES } from '../core/joints.js';
+import { STIFFEN, STIFFEN_TYPES } from '../core/stiffen.js';
 import { gaugeList } from '../core/shop.js';
 import { isImperial } from '../core/units.js';
 import { saved, showField, geometry } from './store.js';
@@ -90,6 +91,18 @@ function jointFields(kind, params) {
       heading('Bends'),
       size('bend.radius', 'Inside radius', { unit: 'thick', min: 0, max: 1000, zero: 'Same as metal' }),
       size('bend.k', 'K-factor', { min: 0.01, max: 1, unit: '' }),
+    );
+  }
+  if (kind.stiffen?.(params)) {
+    const type = params.stiffen?.type || 'none';
+    out.push(
+      heading('Stiffen flat panels'),
+      choice('stiffen.type', STIFFEN_TYPES, {
+        value: type, columns: 2,
+        apply(p, v) { if (v === 'none') delete p.stiffen; else p.stiffen = { ...STIFFEN, ...p.stiffen, type: v }; },
+      }),
+      ...(type === 'none' ? [] : [size('stiffen.min', 'Only panels wider than', { min: 0 })]),
+      ...(type === 'bead' || type === 'stiffener' ? [size('stiffen.spacing', 'No further apart than', { min: 1 })] : []),
     );
   }
   if (flats.length) out.push(heading('Face up as you mark and cut'), choice('faceUp', FACES, { value: flats[0].face }));

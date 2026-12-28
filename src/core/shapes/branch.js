@@ -55,7 +55,6 @@ export function buildBranch(params) {
     return stop();
   }
   if (Math.abs(e) + ro > Ro + 1e-9) warnings.push(warn('Part of the branch wall overhangs the side of the main pipe.'));
-  if (rm > (2 / 3) * Rm) warnings.push(info('The branch is more than two-thirds of the main diameter. Duct standards limit this for a branch joined directly to the main.'));
 
   const rs = v.surface === 'outside' ? ro : rm;
   // Leaning back past square, the longest side is on the +x side instead.

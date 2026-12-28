@@ -57,7 +57,42 @@ test('rectangular Y: crotch, cheek area and wrappers agree with a scan of the pl
     if (o.wl + o.wr > o.w) close(m.data.crotch, y + 100, 1.5, 'crotch');
     const wrap = ps.filter((p) => !/^Cheek/.test(p.name)).reduce((s, p) => s + p.area * p.qty, 0);
     const outline = ringLength(named(ps, /^Cheek/).outline) - o.w - o.wl - o.wr;
-    close(wrap, outline * 400, 60, 'wrappers follow the cheek');
+    // The heels stop short of the crotch, by up to sqrt(2 R t) each where they start side by side.
+    const short = outline * 400 - wrap;
+    assert.ok(short > -60 && short < 2 * 400 * Math.sqrt(2 * 950 * 0.001) + 60, `wrappers follow the cheek, ${short}`);
+  }
+});
+
+test('rectangular Y: the two heel plates meet at the crotch and do not overlap at full thickness', () => {
+  for (const [t, o] of [[1, {}], [6, {}], [3, { w: 700, wl: 450, wr: 400, al: 45, ar: 60, rl: 500, rr: 350, end: 150 }], [2, { w: 900, wl: 600, al: 0, wr: 400, ar: 90, rr: 250 }], [2, { w: 900, wl: 400, al: 90, wr: 600, ar: 0, rl: 250 }], [3, { w: 728, wl: 364, wr: 364, al: 109.18, ar: 60, rl: 476.1, rr: 394, end: 100, start: 143 }]]) {
+    const v = { w: 900, wl: 450, wr: 450, al: 90, ar: 90, rl: 300, rr: 300, start: 100, end: 0, ...o }, m = run('rectY', { ...v, sizeRef: 'id' }, t), ps = good(m);
+    // Each plate as a band of its cut length, t thick on the outside of its leg, measured back from the outlet.
+    const band = (name, a, r, w, side) => {
+      const f = ps.find((p) => p.name.includes(name) || p.name.includes(name.toLowerCase())), L = Math.max(f.bounds.w, f.bounds.h) === 400 ? Math.min(f.bounds.w, f.bounds.h) : f.bounds.w;
+      if (!a) return { straight: true, x: side * (v.w / 2 - w), side, long: L, top: Math.max(...m.data.contour.map((p) => p[1])) };
+      const R = r + w; // rolled at mid-thickness
+      return { cx: side * (v.w / 2 + r), R, side, from: rad(a) - (L - v.end) / (R + t / 2) };
+    };
+    const L = band('Left heel', v.al, v.rl, v.wl, -1), R = band('Right heel', v.ar, v.rr, v.wr, 1);
+    const spots = (b) => Array.from({ length: 400 }, (_, i) => [0.02, 0.5, 0.98].map((d) => {
+      const q = b.R + d * t, f = b.from + 0.0005 + i * 0.002;
+      return [b.cx - b.side * q * Math.cos(f), q * Math.sin(f)];
+    })).flat();
+    const within = (b, [x, y]) => {
+      if (b.straight) { const d = (b.x - x) * b.side; return d > 1e-6 && d < t - 1e-6; }
+      const dx = (b.cx - x) * b.side, q = Math.hypot(dx, y), f = Math.atan2(y, dx);
+      return q > b.R + 1e-6 && q < b.R + t - 1e-6 && f > b.from + 1e-6;
+    };
+    for (const [a, b] of [[L, R], [R, L]]) if (!a.straight) for (const p of spots(a)) assert.ok(!within(b, p), `${t} ${JSON.stringify(o)} at ${p}`);
+    // The outer corners of the two plates are one point, so they touch.
+    const spot = (b, d, up) => (b.straight ? [b.x - b.side * d, up] : [b.cx - b.side * (b.R + d) * Math.cos(b.from), (b.R + d) * Math.sin(b.from)]);
+    const bent = L.straight ? R : L, up = spot(bent, t)[1];
+    assert.ok(dist(spot(L, t, up), spot(R, t, up)) < 0.01, 'the plates touch');
+    for (const b of [L, R]) if (b.straight) close(b.long, b.top - up, 0.01, 'the straight wall starts level with that point');
+    // The cheek is cut straight across under both plates, from inside corner to inside corner.
+    const cut = edge(named(ps, /^Cheek/), 'free'), wide = dist(cut[0], cut[1]);
+    close(wide, dist(spot(L, 0, up), spot(R, 0, up)), 0.01, 'cut across');
+    assert.ok(wide <= 2 * t + 0.01, 'no wider than the two plates that stand on it');
   }
 });
 

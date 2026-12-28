@@ -10,6 +10,7 @@
 
 import { ovalOf, ovalRing, unrollOval } from '../flat/section.js';
 import { pieceAngles, pieceEnds, piecePoint } from '../miter.js';
+import { squareCutOverlap, bevelAdvice } from '../bend.js';
 import { Mesh } from '../flat/mesh.js';
 import { readNumbers, metalChecks, failed, shapeModel, toMean, err, warn } from './common.js';
 
@@ -35,6 +36,8 @@ export function buildOvalElbow(params) {
   if (alpha > Math.PI / 4 + 1e-9) warnings.push(err('Each joint would be cut at more than 45°. Use more pieces.', 'ovalElbow.pieces'));
   if (failed(warnings)) return stop();
   if (v.radius < v.w) warnings.push(warn('The throat is tight: the radius to the centre line is less than the size in the plane of the bend.', 'ovalElbow.radius'));
+
+  warnings.push(...bevelAdvice(squareCutOverlap(alpha, t)));
 
   const seam = { heel: 0, side: o.girth / 4, throat: o.girth / 2 }[v.seam] ?? o.girth / 4;
   const raws = pieces.map((pa) => ({

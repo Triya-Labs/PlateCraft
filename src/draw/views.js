@@ -100,6 +100,9 @@ export function elevationView(model, h, st, which = 'front', o = { dims: true, t
     dw.line(pr(model.verts[model.weldBase[i]]), pr(model.verts[model.M + model.weldTop[i]]), LAYERS.BEND);
   }
   dw.poly(hull(basePts.concat(topPts)), LAYERS.CUT, true);
+  const { shown } = model;
+  if (shown && shown.base !== model.base) dw.poly(hull(basePts.concat(shown.base.map(pr))), LAYERS.CUT, true);
+  if (shown && shown.top !== model.top) dw.poly(hull(topPts.concat(shown.top.map(pr))), LAYERS.CUT, true);
   const bx = extentOf(basePts), tx = extentOf(topPts);
   dw.line([bx.min, 0], [bx.max, 0], LAYERS.CUT);
   dw.line(topPts[extremeIdx(topPts, -1)], topPts[extremeIdx(topPts, 1)], LAYERS.CUT);

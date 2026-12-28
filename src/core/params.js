@@ -12,6 +12,7 @@
  */
 
 import { defaultParams } from './model.js';
+import { STIFFEN_TYPES } from './stiffen.js';
 import { SHAPE_KINDS } from './profiles.js';
 import { findKind, kindOf } from '../parts/index.js';
 
@@ -108,6 +109,7 @@ export function cleanParams(raw) {
   const { miter, base, top, mode, ...flat } = defaultParams(); // eslint-disable-line no-unused-vars
   const shared = {};
   if (raw.joints !== undefined) shared.joints = cleanSettings(raw.joints, 'joints');
+  if (isObject(raw.stiffen) && raw.stiffen.type !== 'none' && STIFFEN_TYPES.some(([t]) => t === raw.stiffen.type)) shared.stiffen = cleanSettings(raw.stiffen, 'stiffening');
   if (raw.faceUp !== undefined && SHARED_CHOICES.faceUp.includes(raw.faceUp)) shared.faceUp = raw.faceUp;
   const required = ['thickness', 'density'];
   // The metal's name, for the BOM and labels. Weight always comes from the density.

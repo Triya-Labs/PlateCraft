@@ -117,11 +117,15 @@ export function buildStack(params) {
   }
 
   for (const r of raws) { r.edges = r.edges.map((e) => r.rename[e] || e); delete r.rename; }
-  if (knuckles.length) warnings.push(info('A knuckle cannot be laid out flat exactly. Leave trim on its edges and try one piece first.'));
+  if (knuckles.length) warnings.push(warn('A knuckle cannot be laid out flat exactly. Leave trim on its edges and try one piece first.'));
   const N = 72, circle = ([r, y]) => Array.from({ length: N }, (_, j) => { const a = -Math.PI / 2 + (TAU * j) / N; return [r * Math.cos(a), r * Math.sin(a), y]; });
   const mesh = new Mesh(), rings = rows.map(circle), seams = Array.from({ length: n }, (_, i) => Math.round((i * N) / n));
   for (const [from, to] of spans) mesh.grid(rings.slice(from, to), { closed: true, seams });
-  const volume = parts.reduce((s, q) => { const f = m === 0 ? -t / 2 : v.sizeRef === 'od' ? -t : 0; const a = q.r0 + f, b = q.r1 + f; return s + (Math.PI * q.h * (a * a + a * b + b * b)) / 3; }, 0);
+  // Inside face of each section as radius r + k·z, moved in from the entered face square to the plate.
+  const deep = { id: 0, od: t }[v.sizeRef] ?? t / 2;
+  const inner = parts.map((q) => { const k = (q.r1 - q.r0) / q.h; return { k, r: q.r0 - k * q.z - (deep * q.L) / q.h }; });
+  const levels = [0, ...inner.slice(1).map((b, i) => { const a = inner[i]; return Math.abs(a.k - b.k) < 1e-9 ? parts[i + 1].z : (b.r - a.r) / (a.k - b.k); }), z];
+  const volume = inner.reduce((s, l, i) => { const a = l.r + l.k * levels[i], b = l.r + l.k * levels[i + 1]; return s + (Math.PI * (levels[i + 1] - levels[i]) * (a * a + a * b + b * b)) / 3; }, 0);
   return shapeModel('stack', params, {
     raws, mesh, warnings, base: rings[0], top: rings.at(-1), data: { height: z, plates: n, report, volume, knuckles: knuckles.length, largest: Math.max(v.d, ...secs.map((s) => s.d)) },
   });

@@ -75,6 +75,7 @@ export const taperBend = {
     return [{ key: 'taperBend.d1', a: [-r, -r * 1.3, 0], b: [r, -r * 1.3, 0], sign: 'Ø ' }];
   },
   build: buildTaperBend,
+  limits: ({ params: { taperBend: b }, data }) => ({ roundBend: b.radius / Math.max(b.d1, b.d2), miterCut: (data.beta * 180) / Math.PI }),
   edges: () => joints({ end1: 'Inlet end', end2: 'Outlet end', seam: 'Long seams' }),
   notes: () => ['TURN EVERY SECOND PIECE HALF A TURN. ITS SEAM THEN FALLS ON THE OTHER SIDE'],
   reportData({ data: d }) {

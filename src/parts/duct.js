@@ -46,6 +46,8 @@ export const duct = {
     ];
   },
   build: buildDuct,
+  stiffen: () => true,
+  cornerSeams: () => true,
   edges: () => joints({ end1: 'Bottom end', end2: 'Top end', seam: 'Corner seams' }),
 
   reportData({ data: d }, { pieces }) {

@@ -62,3 +62,14 @@ export function bendOf(params) {
   const r = Number(params.bend?.radius), k = Number(params.bend?.k);
   return { t, r: r > 0 ? r : t, k: k > 0 && k <= 1 ? k : DEFAULT_K };
 }
+
+/**
+ * How far a plate cut square at mid-thickness runs past the plane it shares
+ * with the next piece, on the face that gets there first. `lean` is the angle
+ * between the plate and the normal of that plane.
+ */
+export const squareCutOverlap = (lean, t) => (t / 2) * Math.abs(Math.tan(lean));
+
+/** Advice for angled joints cut at mid-thickness, or nothing when it does not matter. */
+export const bevelAdvice = (past) => (past > 1
+  ? [{ level: 'warn', print: true, text: `Bevel the edges where the pieces meet. Cut square, the plates overlap by up to ${past.toFixed(1)} mm on one face there.` }] : []);

@@ -90,6 +90,7 @@ export const branch = {
     ];
   },
   build: buildBranch,
+  limits: ({ params: { branch: b } }) => ({ branchSize: b.branch / b.main, branchAngle: Math.min(b.angle, 180 - b.angle) }),
   edges: ({ branch: b }) => joints({ ...(b.hole === 'plate' ? { end1: 'Ends of the main' } : {}), end2: 'Free end of the branch', seam: 'Long seams' }),
   notes: ({ data: d, params: { branch: b, thickness } }, dev, { len }) => [
     `${b.fit === 'in' ? 'SET-IN' : 'SET-ON'} BRANCH   MAIN DIA ${len(b.main)} x ${len(b.mainT)}   BRANCH DIA ${len(b.branch)} x ${len(thickness)} (${{ id: 'INSIDE', od: 'OUTSIDE' }[b.sizeRef] || 'MID-THICKNESS'})   ANGLE ${b.angle} DEG${b.offset ? `   OFFSET ${len(b.offset)}` : ''}`,

@@ -85,10 +85,15 @@ export const miter = {
   },
 
   build: buildMiter,
+  limits: ({ metrics, params: { miter: m } }) => ({
+    miterCut: metrics.alphaDeg,
+    ...(m.section === 'rect' ? { rectBend: m.radius / m.w } : { roundBend: m.radius / m.d }),
+  }),
   develop: developMiter,
   flats: miterFlats,
   notes: miterNotes,
   reportData: miterReport,
+  cornerSeams: ({ miter: m }) => m.section === 'rect' && !(m.r > 0),
   edges: (p) => [
     { id: 'end1', name: 'Inlet end' }, { id: 'end2', name: 'Outlet end' },
     { id: 'joint', name: 'Mitre joints' },

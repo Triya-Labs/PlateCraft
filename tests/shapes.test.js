@@ -474,7 +474,8 @@ test('every ready-made example goes from its definition to a drawing, a DXF and 
   for (const { id, part } of SHAPE_PRESETS) {
     const params = presetParams(id);
     const r = evaluatePart(params);
-    assert.deepEqual(r.issues.filter((w) => w.level !== 'info'), [], id);
+    // What the shop has to allow for is not a fault in the example.
+    assert.deepEqual(r.issues.filter((w) => w.level !== 'info' && !w.print && !/cannot be (flattened|laid out flat) exactly/.test(w.text)), [], id);
     assert.ok(r.ok, id);
     assert.deepEqual(cleanParams(JSON.parse(JSON.stringify(params))), cleanParams(params), id);
     assert.ok(r.model.verts.length > 7 && r.model.verts.every((v) => v.every(Number.isFinite)), id);
@@ -502,6 +503,22 @@ test('every ready-made example goes from its definition to a drawing, a DXF and 
       }
     }
   }
+});
+
+test('a list that does not hold the present size says so instead of naming another', () => {
+  let odd = 0;
+  for (const { id, part } of SHAPE_PRESETS) {
+    const { params } = evaluatePart(presetParams(id));
+    for (const [tab] of part.tabs) for (const f of part.fields(params, tab, {}).filter((x) => x.type === 'list')) {
+      const now = getPath(params, f.key);
+      if (f.options.some(([v]) => String(v) === String(now))) continue;
+      odd++;
+      assert.equal(f.options[0][0], '', `${id} ${f.key} shows ${f.options[0][1]} for ${now}`);
+      f.apply(params, '');
+      assert.equal(getPath(params, f.key), now, `${id} ${f.key} keeps its size`);
+    }
+  }
+  assert.ok(odd > 0);
 });
 
 test('previews are wound outward', () => {

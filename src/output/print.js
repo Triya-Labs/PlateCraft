@@ -253,6 +253,7 @@ function overview(pdf, part, plan, o, about) {
   steps.forEach((s, i) => {
     wrapText(s, 3.4, ww - 6).forEach((line, k) => { if (!k) pg.text(m, y, `${i + 1}.`, 3.4); pg.text(m + 6, y, line, 3.4); y -= 4.6; });
   });
+  for (const s of part.advice || []) for (const l of wrapText(s, 3.4, ww)) { pg.text(m, y, l, 3.4); y -= 4.6; }
   const b = ringBounds(part.outline);
   y -= 1;
   pg.text(m, y, `Overall size: ${b.w.toFixed(1)} mm across, ${b.h.toFixed(1)} mm up`, 4, { bold: true });

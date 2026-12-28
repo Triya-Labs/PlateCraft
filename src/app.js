@@ -20,6 +20,7 @@ import { initTheme } from './ui/theme.js';
 import { partLink, readLink } from './ui/link.js';
 import { $, toast } from './ui/dom.js';
 import { issueUrl } from './ui/about.js';
+import { preferred, setLanguage } from './i18n/index.js';
 import { load, openPart, saved, view } from './ui/store.js';
 
 const SCREENS = { shapes, part, job, mark, output, report, settings, shop };
@@ -104,5 +105,6 @@ load();
 await startJobs();
 await loadShop();
 bind();
+await setLanguage(preferred(), { keep: false }).catch(() => { /* its file did not load: stay in English */ });
 show();
 registerSW();

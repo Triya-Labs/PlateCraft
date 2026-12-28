@@ -154,6 +154,9 @@ function sheetNotes(flats, fmt) {
   if (marks.has('layout') || marks.has('curve')) key.push('LAYER MARK = LAYOUT LINE ON A FLAT FACE, DO NOT BEND');
   if (marks.has('ordinate')) key.push('NUMBERED LINES = ORDINATES (SEE REPORT)');
   if (marks.has('joint')) key.push('LAYER SEAM = JOINT LINE');
+  if (marks.has('cross')) key.push('LINES CORNER TO CORNER = CROSS-BREAK, A LIGHT CREASE');
+  if (marks.has('bead')) key.push('LINES ACROSS A PANEL = BEADS');
+  if (marks.has('stiffener')) key.push('LINES ACROSS A PANEL = STIFFENERS');
   return [
     `ALL DIMENSIONS ARE TRUE LENGTHS IN ${UNIT_NAMES[fmt.units.length]} - PLOT AT 1:1`,
     key.join('   '),

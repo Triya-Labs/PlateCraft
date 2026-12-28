@@ -62,6 +62,8 @@ export const offset = {
     ];
   },
   build: buildOffset,
+  stiffen: (p) => p.offset.style === 'angled',
+  cornerSeams: () => true,
   edges: () => joints({ end1: 'Inlet end', end2: 'Outlet end', seam: 'Corner seams' }),
 
   reportData({ data: d }) {

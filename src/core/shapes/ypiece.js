@@ -12,7 +12,7 @@ import { TAU } from '../flat/rolled.js';
 import { unrollStrip, level } from '../flat/ruled.js';
 import { Mesh } from '../flat/mesh.js';
 import { cross, norm3 } from '../vec.js';
-import { readNumbers, metalChecks, failed, shapeModel, toMean, deg, err, warn, info } from './common.js';
+import { readNumbers, metalChecks, failed, shapeModel, toMean, deg, err, warn } from './common.js';
 
 export const YPIECE = { d1: 600, d2: 400, legs: 2, spread: 600, height: 700, sizeRef: 'od' };
 const FINE = 360;
@@ -73,7 +73,7 @@ export function buildYPiece(params) {
       past = Math.max(past, (t / 2) * (c / Math.sqrt(1 - c * c)));
     }
   });
-  if (past > 1) warnings.push(info(`Bevel the edges where the legs meet. Cut square, the plates overlap by up to ${past.toFixed(1)} mm on one face there.`));
+  if (past > 1) warnings.push({ ...warn(`Bevel the edges where the legs meet. Cut square, the plates overlap by up to ${past.toFixed(1)} mm on one face there.`), print: true });
   const crotch = Math.max(...foot.map((p) => p[2]));
   let joint = 0;
   for (let i = 1; i < foot.length; i++) if (low[i] > 1e-9 || low[i - 1] > 1e-9) joint += Math.hypot(...foot[i].map((c, j) => c - foot[i - 1][j]));

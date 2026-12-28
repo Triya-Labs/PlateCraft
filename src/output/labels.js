@@ -29,7 +29,7 @@ const MAX_VERSION = 25;   // denser than this, a phone struggles with a code of 
  */
 export function slimParams(params) {
   const mode = params.mode || 'transition';
-  const shared = ['mode', 'thickness', 'density', 'allowance', 'sizeRef', mode];
+  const shared = ['mode', 'thickness', 'density', 'allowance', 'sizeRef', 'bend', mode];
   const drop = mode === 'transition' ? ['miter'] : Object.keys(defaultParams()).filter((k) => !shared.includes(k));
   return Object.fromEntries(Object.entries(params).filter(([k]) => !drop.includes(k)));
 }

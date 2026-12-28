@@ -1,12 +1,21 @@
 name: tests
 
+# A pull request is checked as it would look merged into main, so its branch is
+# not checked a second time as a push.
 on:
   push:
-    branches: ['**']
+    branches: [main]
   pull_request:
 
+# A newer push replaces the run for the older one.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  lint:
+  # One job, because GitHub bills each job in whole minutes. Every step runs
+  # even when an earlier one fails.
+  checks:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -15,20 +24,19 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
-      - name: Lint
-        run: npm run lint
-      - name: Type check
-        run: npm run typecheck
-
-  unit:
-    runs-on: ubuntu-24.04
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
       - name: Unit tests
         run: npm test
+      - name: Lint
+        if: ${{ !cancelled() }}
+        run: npm run lint
+      - name: Type check
+        if: ${{ !cancelled() }}
+        run: npm run typecheck
+      - name: Text without a translation
+        # Lists it, without stopping a merge. Must be empty before a release.
+        if: ${{ !cancelled() }}
+        run: npm run check:text
+        continue-on-error: true
 
   e2e:
     runs-on: ubuntu-24.04

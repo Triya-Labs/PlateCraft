@@ -158,6 +158,7 @@ function part(pdf, { flat, plan, joints }, f, about) {
   y -= 5;
   pg.text(M, y, `Mark on the ${flat.face} face. All lengths are true size.`, 3.4);
   y -= 4;
+  for (const s of flat.advice || []) for (const l of wrapText(s, 3.4, W - 2 * M)) { y -= 0.8; pg.text(M, y, l, 3.4); y -= 4; }
   const rows = coordinates(flat);
   const joint = flat.marks.some((m) => m.kind === 'joint');
   y = picture(pg, flat, rows, b, y);

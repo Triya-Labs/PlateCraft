@@ -57,6 +57,7 @@ export const tray = {
     ];
   },
   build: buildTray,
+  cornerSeams: () => true,
   edges: (p) => (p.tray.tab > 0 ? [] : joints({ seam: 'Corners' })),
 
   reportData({ data: d }) {

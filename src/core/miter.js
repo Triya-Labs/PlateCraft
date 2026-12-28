@@ -34,7 +34,7 @@
  */
 
 import { add, mul, dist3, triArea } from './vec.js';
-import { bendOf, weldGap, DEFAULT_K } from './bend.js';
+import { bendOf, weldGap, squareCutOverlap, bevelAdvice, DEFAULT_K } from './bend.js';
 
 /** Default miter-bend parameters (stored under `params.miter`). */
 export function defaultMiterParams() {
@@ -512,6 +512,8 @@ function validateMiter(model, params) {
     w.push({ level: 'info', text: `R/W = ${mt.rOverD.toFixed(2)}. Tight-throat rectangular elbows usually need turning vanes (see SMACNA) to keep the pressure drop down.` });
   }
   if (m.pieces === 2) w.push({ level: 'info', text: 'Two pieces is a single miter: one cut at θ/2. Expect a high pressure drop; three or more pieces is usual for process lines.' });
+  // An outside template goes round a made pipe, which is cut along the plane itself.
+  if (m.surface !== 'outside') w.push(...bevelAdvice(squareCutOverlap(model.alpha, t)));
   if (sec.kind === 'rect' && m.rectSplit === 'panels' && sec.r > 0) {
     w.push({ level: 'info', text: 'Panels need sharp corners — with a corner radius the pattern stays wrapped in one blank per piece.' });
   }

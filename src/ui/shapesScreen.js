@@ -8,6 +8,7 @@ import { FAMILIES, searchCatalogue } from '../parts/catalogue.js';
 import { kindOf } from '../parts/index.js';
 import { drawPart } from './canvas.js';
 import { $, esc, pressed, go, toast } from './dom.js';
+import { jobTitle, jobAbout } from './jobScreen.js';
 import { currentJob, recentJobs, switchTo } from './jobs.js';
 import { saved, view, geometry, openPart } from './store.js';
 
@@ -33,8 +34,8 @@ async function recent() {
   const host = $('#recent');
   if (!host || !found.length) return;
   host.hidden = !!(view.query || view.family);
-  host.innerHTML = `<h2>Recent jobs</h2><div class="recentjobs">${found.map((j) => `<button class="jobcard" data-do="shapes.job" data-value="${j.id}"><b>${esc(j.name || 'Job without a name')}</b>
-    <small>${j.customer ? `${esc(j.customer)}, ` : ''}${j.parts} part${j.parts === 1 ? '' : 's'}</small></button>`).join('')}</div>`;
+  host.innerHTML = `<h2>Recent jobs</h2><div class="recentjobs">${found.map((j) => `<button class="jobcard" data-do="shapes.job" data-value="${j.id}">${jobTitle(j)}
+    <small>${jobAbout(j)}</small></button>`).join('')}</div>`;
 }
 
 function list() {

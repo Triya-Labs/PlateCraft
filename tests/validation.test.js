@@ -18,6 +18,8 @@ import { elevationView } from '../src/draw/views.js';
 import { dimStyle } from '../src/draw/dims.js';
 import { toDXF } from '../src/export/dxf.js';
 import { PRESETS, presetParams } from '../src/core/presets.js';
+import { evaluatePart } from '../src/parts/evaluate.js';
+import { DOME, TAPER_BEND } from '../src/core/shapes/revolve.js';
 
 const rad = (d) => (d * Math.PI) / 180;
 const close = (a, b, tol, msg) => assert.ok(Math.abs(a - b) <= tol, `${msg || ''} expected ${b}, got ${a} (tol ${tol})`);
@@ -404,4 +406,21 @@ test('impossible bend settings are refused, and the sheet states the ones used',
   for (const bend of [{ radius: -1, k: 0.44 }, { radius: 2, k: 0 }, { radius: 2, k: 1.5 }]) assert.ok(warn(bend) > 0, JSON.stringify(bend));
   const { model, dev } = transition({ thickness: 3, bend: { radius: 4, k: 0.4 } });
   assert.match(noteLines(model, dev).join(' '), /INSIDE RADIUS 4 mm, K 0.4 /);
+});
+
+test('angled joints cut at mid-thickness say how far square edges overlap', () => {
+  const said = (r) => r.issues.map((i) => /overlap by up to ([\d.]+) mm/.exec(i.text)?.[1]).filter(Boolean).map(Number);
+  // 8 mm plate meeting its mirror image at 45°: half the plate, 4 mm, times tan 45°.
+  const p = presetParams('miter-rect-90-5');
+  Object.assign(p, { thickness: 8, bend: { radius: 8, k: 0.44 } });
+  Object.assign(p.miter, { pieces: 2 });
+  assert.deepEqual(said(evaluatePart(p)), [4]);
+  // Five pieces: 4 tan 11.25° = 0.80 mm, too little to mention.
+  p.miter.pieces = 5;
+  assert.deepEqual(said(evaluatePart(p)), []);
+  const run = (mode, own, thickness) => said(evaluatePart({ ...presetParams('duct-panels'), mode, thickness, [mode]: { ...own } }));
+  // Hemisphere from two cone rings and a point-sized crown: plates turn 45° at most, 6 tan 22.5° = 2.49.
+  assert.deepEqual(run('dome', { ...DOME, form: 'hemi', make: 'rings', count: 2, d: 2000, crown: 0.01, skirt: 0, sizeRef: 'mean' }, 12), [2.5]);
+  // Taper bend: 600 to 400 over 8 × 900 tan 11.25° = 1432.2 mm. Slope 3.99° + cut 11.25° = 15.24°; 10 tan 15.24° = 2.72.
+  assert.deepEqual(run('taperBend', { ...TAPER_BEND, sizeRef: 'mean' }, 20), [2.7]);
 });

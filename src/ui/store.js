@@ -10,6 +10,7 @@
 import { cleanParams } from '../core/params.js';
 import { presetParams } from '../core/presets.js';
 import { formatLength, formatWeight, entryUnit, isImperial, LENGTH_UNITS, WEIGHT_UNITS } from '../core/units.js';
+import { cleanLimits, defaultLimits } from '../core/limits.js';
 import { kindOf } from '../parts/index.js';
 import { evaluatePart } from '../parts/evaluate.js';
 
@@ -24,6 +25,7 @@ export const saved = {
   marking: { step: 0, piece: 0, xy: false },
   exportDims: 'labels',
   exportNumbers: true,
+  limits: defaultLimits(),
   jobId: '',
   partId: '', // the job's part being worked on, or '' for a loose one
   scope: 'part', // what Print or cut works on: 'part' or 'job'
@@ -53,6 +55,7 @@ export function load() {
     if (Array.isArray(raw.sheet) && raw.sheet.length === 2 && raw.sheet.every((v) => v > 0)) saved.sheet = raw.sheet.map(Number);
     if (['none', 'labels', 'full'].includes(raw.exportDims)) saved.exportDims = raw.exportDims;
     saved.exportNumbers = raw.exportNumbers !== false;
+    saved.limits = cleanLimits(raw.limits);
     for (const k of ['jobId', 'partId']) if (typeof raw[k] === 'string') saved[k] = raw[k];
     const m = raw.marking;
     if (m && Number.isInteger(m.step) && Number.isInteger(m.piece)) saved.marking = { step: Math.max(0, m.step), piece: Math.max(0, m.piece), xy: !!m.xy };
@@ -109,9 +112,9 @@ const cache = new Map();
 
 /** The evaluated part, with `error` set when there is nothing to draw. */
 export function geometry(params = saved.params) {
-  const key = JSON.stringify(params);
+  const key = JSON.stringify([params, saved.limits]);
   if (cache.has(key)) return cache.get(key);
-  const result = evaluatePart(params);
+  const result = evaluatePart(params, { limits: saved.limits });
   const out = {
     ...result, params, kind: result.def || kindOf(params),
     error: result.issues.find((w) => w.level === 'error')?.text || '',

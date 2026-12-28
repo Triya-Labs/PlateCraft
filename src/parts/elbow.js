@@ -49,6 +49,8 @@ export const elbow = {
     ];
   },
   build: buildElbow,
+  limits: ({ data: d }) => ({ rectBend: d.ratio }),
+  cornerSeams: () => true,
   edges: () => seams,
 
   reportData({ data: d }) {
@@ -116,6 +118,7 @@ export const squareElbow = {
     ];
   },
   build: buildSquareElbow,
+  cornerSeams: () => true,
   edges: () => seams,
 
   reportData({ data: d }) {

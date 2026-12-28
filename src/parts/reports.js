@@ -91,6 +91,7 @@ export function transitionNotes(model, dev, fmt) {
   const tilt = p.tiltAngle ? `   TOP SLOPES ${p.tiltAngle}° TOWARD ${p.tiltAzimuth}°` : '';
   return [
     `TRANSITION - ${size(p.base)}  TO  ${size(p.top)}  (${sizeRefName(p.sizeRef).toUpperCase()} SIZES)`,
+    ...(p.collar1 > 0 || p.collar2 > 0 ? [`STRAIGHT COLLARS: BOTTOM ${len(p.collar1 || 0)}   TOP ${len(p.collar2 || 0)}   THE HEIGHT IS WITHOUT THEM`] : []),
     `HEIGHT ${len(p.height)}   ${place}${tilt}   SEAM AT ${dev.seam.stationName}   ROUND ENDS ${p.roundEnds === 'chord' ? 'IN STRAIGHT FACETS' : 'AT TRUE GIRTH'}, N=${p.divisions}`,
   ];
 }

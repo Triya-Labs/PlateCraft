@@ -233,3 +233,19 @@ test('blank sizes are named, sections included, and the examples open again', ()
   const arcs = evaluatePart(p).flats[0].outline.filter((q, i, l) => bulgeArc(q, l[(i + 1) % l.length], q[2]));
   assert.ok(arcs.length, 'cones are cut with true arcs');
 });
+
+test('stack volume is what the inside faces hold, for sizes to any face', () => {
+  const t = 10, own = { d: 400, sections: [{ h: 300, d: 1000, knuckle: 0 }, { h: 500, d: 1000, knuckle: 0 }, { h: 200, d: 700, knuckle: 0 }] };
+  const secs = [[200, 500, 0, 300], [500, 500, 300, 800], [500, 350, 800, 1000]];
+  for (const [sizeRef, deep] of [['id', 0], ['mean', 5], ['od', 10]]) {
+    // Slice by slice: the bore is the largest radius that keeps its distance from every section's line.
+    let sum = 0;
+    const N = 20000;
+    for (let i = 0; i < N; i++) {
+      const z = ((i + 0.5) * 1000) / N;
+      const r = Math.min(...secs.map(([a, b, lo, hi]) => { const k = (b - a) / (hi - lo); return a + k * (z - lo) - deep * Math.hypot(1, k); }));
+      sum += (Math.PI * r * r * 1000) / N;
+    }
+    close(stack({ ...own, sizeRef }, { thickness: t }).data.volume, sum, sum * 1e-6, sizeRef);
+  }
+});

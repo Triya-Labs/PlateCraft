@@ -8,6 +8,7 @@
 
 import { formatter } from './units.js';
 import { ringLength } from './flat.js';
+import { stiffenTable } from './stiffen.js';
 
 const col = (label, kind = 'text', dp) => ({ label, kind, dp });
 
@@ -18,6 +19,11 @@ export function flatSections(flats) {
     columns: [col('Mark'), col('Piece'), col('Qty', 'count'), col('Width', 'length'), col('Length', 'length'), col('Cutting length', 'length'), col('Area each', 'area')],
     rows: flats.map((f) => [f.tag, f.name, f.qty, f.bounds.w, f.bounds.h, [f.outline, ...f.holes].reduce((s, r) => s + ringLength(r), 0), f.area]),
   }];
+}
+
+function stiffenSections(flats) {
+  const rows = stiffenTable(flats);
+  return rows.length ? [{ title: 'Panel stiffening', hint: 'For the whole part', columns: [col('Mark'), col('Kind'), col('Lines', 'count'), col('Total length', 'length')], rows }] : [];
 }
 
 /** Report of an evaluated part: the shape's own tables, then the blanks. */
@@ -31,7 +37,7 @@ export function reportOf(result) {
       { label: 'Pieces to cut', value: totals.pieces, kind: 'count' },
       ...(own.cards || []),
     ],
-    sections: [...flatSections(flats), ...(own.sections || [])],
+    sections: [...flatSections(flats), ...stiffenSections(flats), ...(own.sections || [])],
   };
 }
 

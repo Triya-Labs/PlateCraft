@@ -7,6 +7,7 @@
 
 import { makeFlat } from '../core/flat.js';
 import { pieceInteriorLines } from '../core/develop.js';
+import { collarFlats } from '../core/collars.js';
 import { ringNodes } from '../core/tables.js';
 
 const metal = ({ params: p }) => ({ thickness: Number(p.thickness) || 0, density: Number(p.density) || 0 });
@@ -14,7 +15,8 @@ const letter = (i) => String.fromCharCode(65 + i);
 
 export function transitionFlats(model, dev) {
   const names = { base: ringNodes(model, 'base'), top: ringNodes(model, 'top') };
-  return dev.pieces.map((piece, i) => {
+  const { collar1, collar2 } = model.params;
+  const body = dev.pieces.map((piece, i) => {
     const common = { piece: i, tag: letter(i), name: piece.name, ...metal(model), face: 'inside' };
     if (!piece.ok) return makeFlat({ ...common, outline: [], problem: 'The pattern could not be developed' });
     const at = (ids) => ids.map((id) => piece.dev[id]);
@@ -39,9 +41,9 @@ export function transitionFlats(model, dev) {
     return makeFlat({
       ...common, bent: piece.bends > 0,
       runs: [
-        { id: 'end1', name: 'Bottom opening', pts: base },
+        { id: collar1 > 0 ? 'joint1' : 'end1', name: collar1 > 0 ? 'Joint to the bottom collar' : 'Bottom opening', pts: base },
         { id: 'seam2', name: 'Seam, side 2', pts: [base.at(-1), top.at(-1)] },
-        { id: 'end2', name: 'Top opening', pts: [...top].reverse() },
+        { id: collar2 > 0 ? 'joint1' : 'end2', name: collar2 > 0 ? 'Joint to the top collar' : 'Top opening', pts: [...top].reverse() },
         { id: 'seam1', name: 'Seam, side 1', pts: [top[0], base[0]] },
       ],
       folds: lines.filter((l) => !l.flat).map((l) => ({ a: l.p, b: l.q, angle: l.angle, dir: l.reverse ? 'down' : 'up' })),
@@ -49,6 +51,7 @@ export function transitionFlats(model, dev) {
       points,
     });
   });
+  return dev.pieces.length ? [...body, ...collarFlats(model, metal(model), dev.pieces.length)] : body;
 }
 
 export function miterFlats(model, dev) {

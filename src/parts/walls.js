@@ -5,6 +5,7 @@
  */
 
 import { buildReducingElbow, REDUCING_ELBOW, buildRectY, RECT_Y, buildPolyRound, POLY_ROUND, buildPlate, PLATE_PART } from '../core/shapes/walls.js';
+import { taperOf } from '../core/limits.js';
 import { size, angle, choice, heading, SIZE_REF } from './fields.js';
 import { flatPart, metalTab, joints, card, SHEET, PLATE } from './shared.js';
 
@@ -46,6 +47,8 @@ export const reducingElbow = {
     ];
   },
   build: buildReducingElbow,
+  limits: ({ params: { reducingElbow: e } }) => ({ rectBend: e.throat / Math.max(e.w1, e.w2) + 0.5 }),
+  cornerSeams: () => true,
   edges: () => joints({ end1: 'Inlet end', end2: 'Outlet end', seam: 'Corner seams' }),
   reportData({ data: d }) {
     return { cards: [card('Heel radius', d.heel, 'length', { accent: true }), card('Straight on the heel', d.straight), card('Heel wrapper length', d.lengths.heel), card('Throat wrapper length', d.lengths.throat)], sections: [] };
@@ -89,11 +92,13 @@ export const rectY = {
     ];
   },
   build: buildRectY,
+  cornerSeams: () => true,
   edges: () => joints({ end1: 'Main opening', end2: 'Leg openings', seam: 'Corner seams' }),
   reportData({ data: d }) {
     return {
       cards: [
-        card('Crotch above the main opening', d.crotch, 'length', { accent: true }),
+        card('Crotch above the main opening', d.notch, 'length', { accent: true, hint: 'Where the heel plates start side by side' }),
+        card('Inside faces would meet at', d.crotch, 'length', { hint: 'Above the main opening' }),
         card('Leg area for each main area', (d.areas[1] + d.areas[2]) / d.areas[0], 'number', { dp: 2 }),
         ...Object.entries(d.lengths).map(([k, v]) => card(`${k} length`, v)),
       ],
@@ -139,6 +144,7 @@ export const polyRound = {
     ];
   },
   build: buildPolyRound,
+  limits: (model) => ({ taper: taperOf(model) }),
   edges: () => joints({ end1: 'Polygon end', end2: 'Round end', seam: 'Seams' }),
   notes: () => ['FORM THE CORNERS BETWEEN THE MARKED LINES. THE TRIANGLES BETWEEN THEM STAY FLAT'],
   reportData({ data: d }) {

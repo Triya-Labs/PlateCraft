@@ -37,6 +37,8 @@ export const cylinder = {
   // geometry
   build(params) {},               // -> model, always; problems go in model.warnings
   develop(model) {},              // -> { pieces: FlatPart[], ok }. No pieces when there is an error
+  limits(model) {},                // optional: what core/limits.js can check, such as { rectBend: 1.2 }
+  stiffen(params) {},             // optional: true when its walls are flat panels that params.stiffen can mark, 'halved' when seams run up the middle of walls
   edges(params) {},               // optional: [{ id, name }] keys of params.joints that apply
 
   // drawings and reports, optional
@@ -74,7 +76,7 @@ level `error`, so nothing can be exported from bad input. It never throws for ba
   outline: [[x, y, bulge?], …],      // final cut line, allowances included
   holes: [ring, …],
   folds:  [{ a, b, angle, dir: 'up'|'down', radius? }],
-  marks:  [{ a, b, label, kind }],   // 'layout' | 'curve' | 'ordinate' | 'tangent' | 'centre' | 'joint'
+  marks:  [{ a, b, label, kind }],   // 'layout' | 'curve' | 'ordinate' | 'tangent' | 'centre' | 'joint' | 'cross' | 'bead' | 'stiffener'
   points: [{ label, p }],            // numbered points, same numbers as the report
   notes:  [{ text, p }],             // words on the metal: HEEL, S1
   edges:  [{ id, name, from, to }],  // named runs of the outline, vertex index from -> to, may wrap
@@ -110,6 +112,9 @@ same blank become one flat with the quantities added.
 `applyJoints(flats, joints, { thickness })`, then grows `outline` along those edges, puts the net edge in `marks` with kind `joint`, and updates area and bounds. A shape never handles
 joints itself. `params.joints` is keyed `end1`, `end2`, `seam` (both sides), `joint` (both sides) and `corner`; a shape's
 `edges()` lists the keys that apply to it.
+
+**Stiffening.** `params.stiffen` is `{ type, spacing, min }`, or absent. `evaluatePart` adds the lines to the net
+pattern of a shape whose `stiffen(params)` is true, before the joints (`src/core/stiffen.js`). They change no cut size.
 
 ## Report data
 

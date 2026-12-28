@@ -49,10 +49,9 @@ export const ypiece = {
   },
   build: buildYPiece,
   edges: () => joints({ end1: 'Inlet', end2: 'Outlets', seam: 'Long seams' }),
-  notes: ({ params: { ypiece: y }, data: d }, dev, { len }) => [
+  notes: ({ params: { ypiece: y } }, dev, { len }) => [
     `${y.legs} LEGS THE SAME   INLET DIA ${len(y.d1)}   OUTLET DIA ${len(y.d2)}   ${y.legs === 2 ? 'BETWEEN CENTRES' : 'CENTRES ON DIA'} ${len(y.spread)}   HEIGHT ${len(y.height)}`,
     'LEGS MEET ON FLAT PLANES THROUGH THE INLET CENTRE LINE. SEAM IS AT THE CROTCH',
-    ...(d.past > 1 ? [`BEVEL THE JOINT BETWEEN THE LEGS: PLATES CUT SQUARE OVERLAP BY UP TO ${len(d.past)} ON ONE FACE`] : []),
   ],
 
   reportData({ data: d }) {

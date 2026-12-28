@@ -12,6 +12,8 @@ import { buildPatternSheet } from '../draw/pattern.js';
 import { buildViews } from '../draw/views.js';
 import { transitionNotes, transitionReport } from './reports.js';
 import { transitionFlats } from './flats.js';
+import { collarWarnings, shownModel } from '../core/collars.js';
+import { taperOf } from '../core/limits.js';
 import {
   size, angle, choice, list, heading, actions, metalFields, SIZE_REF,
 } from './fields.js';
@@ -91,6 +93,9 @@ export const transition = {
         ...openingFields(p, 'top', 'Top opening', ui.perCorner),
         heading('Between them'),
         size('height', 'Height'),
+        heading('Straight collars'),
+        size('collar1', 'Bottom collar', { min: 0 }),
+        size('collar2', 'Top collar', { min: 0 }),
         heading('These sizes are'),
         choice('sizeRef', SIZE_REF),
       ];
@@ -149,13 +154,22 @@ export const transition = {
     return out;
   },
 
-  build: buildModel,
+  build(p) {
+    const m = buildModel(p);
+    if (!m.warnings.some((w) => w.level === 'error')) m.warnings.push(...collarWarnings(m));
+    return { ...m, shown: shownModel(m) };
+  },
+  // Even seam positions are the middles of the sides.
+  stiffen: (p) => (p.seamStation % 2 ? true : 'halved'),
+  limits: (model) => ({ taper: taperOf(model) }),
   develop: (m) => (m.warnings.some((w) => w.level === 'error') ? EMPTY : developModel(m)),
   flats: transitionFlats,
   notes: transitionNotes,
   reportData: transitionReport,
-  edges: () => [
+  cornerSeams: (p) => [p.base, p.top].some((s) => s.kind === 'rect' && [s.radius || 0].flat().some((r) => !(r > 0))),
+  edges: (p) => [
     { id: 'end1', name: 'Bottom opening' }, { id: 'end2', name: 'Top opening' }, { id: 'seam', name: 'Seam' },
+    ...(p?.collar1 > 0 || p?.collar2 > 0 ? [{ id: 'joint', name: 'Collar to body' }] : []),
   ],
   /** Piece counts worth offering when the blank is too big for the sheet. */
   splits: (p) => [2, 4].filter((n) => n > p.pieces),

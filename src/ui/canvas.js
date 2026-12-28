@@ -8,6 +8,7 @@
 import { dot, cross, sub, norm3 } from '../core/vec.js';
 import { ringToPoints } from '../core/flat.js';
 import { currentTheme } from './theme.js';
+import { t } from '../i18n/index.js';
 
 const COLOURS = {
   light: { outside: [214, 214, 208], inside: [140, 140, 134], edge: '#111111', soft: 'rgba(0,0,0,.22)', line: '#111111', faint: '#5d5d58', ghost: '#5d5d5855', hot: '#d2340a', sheet: '#ecece7' },
@@ -154,7 +155,8 @@ export function paintOrder(model, kinds, toEye) {
  * @param {object} o camera, dims (from the part definition), selected key, padding
  * @returns {Object<string, number[]>} where each dimension's label goes
  */
-export function drawPart(canvas, { model, dev }, o = {}) {
+export function drawPart(canvas, { model: built, dev }, o = {}) {
+  const model = built.shown || built;
   const { camera = { az: -58, el: 26, ...STILL }, dims = [], selected = '', pad = [10, 12, 10, 12] } = o;
   const { c, w, h } = prepare(canvas);
   const P = colours();
@@ -285,7 +287,7 @@ export function drawFlat(canvas, { flats }, { v, length }) {
     for (const l of f.folds) {
       const a = at(l.a), b = at(l.b);
       stroke(c, a, b, P.faint, 1.2, DASH);
-      if (far(a, b) > 190) textAlong(c, a, b, `${length(far(l.a, l.b))}${l.dir === 'down' ? ' down' : ''}`, 9);
+      if (far(a, b) > 190) textAlong(c, a, b, `${length(far(l.a, l.b))}${l.dir === 'down' ? ` ${t('down')}` : ''}`, 9);
     }
 
     path();
@@ -305,7 +307,7 @@ export function drawFlat(canvas, { flats }, { v, length }) {
     const foot = cy + (b.h * scale) / 2 + 24;
     c.font = `600 16px ${FONT}`;
     const named = flats.length > 1 || f.qty > 1;
-    if (named) c.fillText(`${f.name}${f.qty > 1 ? ` × ${f.qty}` : ''}`, cx, foot);
+    if (named) c.fillText(`${t(f.name)}${f.qty > 1 ? ` × ${f.qty}` : ''}`, cx, foot);
     c.fillText(`${length(b.w)} × ${length(b.h)}`, cx, foot + (named ? 17 : 0));
   });
 }
@@ -337,7 +339,7 @@ export function drawMarking(canvas, piece, plan, index, xy) {
     c.textBaseline = 'middle';
     c.font = `700 16px ${FONT}`;
     c.fillStyle = P.line;
-    for (const l of plan.folds) if (!l.flat && l.reverse) textAlong(c, place(l.p), place(l.q), 'down', 12);
+    for (const l of plan.folds) if (!l.flat && l.reverse) textAlong(c, place(l.p), place(l.q), t('down'), 12);
     return;
   }
 

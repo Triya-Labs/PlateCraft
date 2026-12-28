@@ -34,7 +34,7 @@ export function render(main) {
       <h2 aria-live="polite">${esc(text)}</h2>
       ${mk.step === 0 ? `<p class="note">Mark on the ${face} face.</p>` : ''}
       <div class="lengths" data-count="${lengths.length}">${lengths.map(([k, v]) => `<div><small>${esc(k)}</small><b class="num">${esc(v)}</b></div>`).join('')}</div>
-      <div class="pager"><button class="btn" id="back" data-do="mark.step" data-value="-1" ${mk.step ? '' : 'disabled'}>Back</button>
+      <div class="pager"><button class="btn" id="back" data-do="mark.step" data-value="-1" ${mk.step ? '' : 'disabled'}>Previous</button>
         ${!last ? '<button class="btn go" id="next" data-do="mark.step" data-value="1">Next</button>'
     : mk.piece < count - 1 ? '<button class="btn go" id="nextPiece" data-do="mark.piece">Next piece</button>'
       : '<a class="btn go" id="finish" href="#part">Finish</a>'}</div></div></div>`;

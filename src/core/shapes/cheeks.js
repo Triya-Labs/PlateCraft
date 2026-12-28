@@ -85,7 +85,6 @@ export function buildElbow(params) {
   if (rt - t <= 0) warnings.push(err('The throat radius must be more than the thickness. Use the square-throat elbow for a sharp throat.', 'elbow.throat'));
   if (failed(warnings)) return stop();
   const ratio = (rt + w / 2) / w;
-  if (ratio < 1.5 - 1e-9) warnings.push(info(`The centre-line radius is ${ratio.toFixed(2)} × the width. Many duct specifications ask for 1.5 ×, or turning vanes.`));
 
   const wall = (r) => {
     const out = [Math.cos(a), Math.sin(a)], along = [-Math.sin(a), Math.cos(a)];

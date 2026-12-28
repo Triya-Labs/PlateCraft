@@ -176,6 +176,13 @@ for (const look of ['blue', 'dark', 'light']) {
   check(`the ${look} look applies`, (await page.getAttribute('html', 'data-theme')) === look);
   await shot(`04-settings-${look}`);
 }
+await press('settings.limit', 'taper');
+await page.fill('#limit-taper', '1');
+await page.press('#limit-taper', 'Tab');
+await open('part');
+check('a design limit that is on warns on the part', /Your limit is 1°/.test(await page.textContent('#main')));
+await open('settings');
+await press('settings.limit', 'taper');
 check('the accuracy note is in About', /trial piece/.test(await page.textContent('#main')));
 
 // --- marking out ---------------------------------------------------------
@@ -563,43 +570,103 @@ check("a backup's shop tables are used only after a yes", asked && (await page.i
 await press('shop.reset');
 await settle();
 
-// --- every launch shape, on a phone, to a first pattern --------------------
-await page.setViewportSize({ width: 390, height: 844 });
+// --- every shape, on a phone, to a first pattern --------------------------
+/** Share the work between browsers with their own storage, which run at the same time. */
+async function together(jobs, viewport, run) {
+  await Promise.all(jobs.map(async (job) => {
+    const own = await browser.newContext({ viewport, serviceWorkers: 'block' });
+    const p = await own.newPage();
+    p.on('pageerror', (e) => errors.push(e.message));
+    p.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+    await p.goto(base);
+    await p.waitForSelector('.tile');
+    await run(job, p);
+    await own.close();
+  }));
+}
 await open('shapes');
 const everyShape = await page.$$eval('.tile', (els) => els.map((el) => el.dataset.value));
 const stuck = [];
-for (const id of everyShape) {
-  await open('shapes');
-  await page.click(`.tile[data-value="${id}"]`);           // 1: the shape
-  await page.click('.views [data-value="flat"]');            // 2: its flat pattern
-  await settle(60);
-  if (await colours('#drawing') < 3) stuck.push(`${id}: no pattern`);
-  if (await page.isVisible('.problem')) stuck.push(`${id}: ${await page.innerText('.problem')}`);
-  await page.click('.finish [href="#mark"]');               // 3: marking it out
-  await page.waitForSelector('#next', { timeout: 2000 }).catch(() => stuck.push(`${id}: no marking steps`));
-}
+await together([0, 1, 2, 3].map((k) => everyShape.filter((_, i) => i % 4 === k)), { width: 390, height: 844 }, async (ids, p) => {
+  for (const id of ids) {
+    await open('shapes', p);
+    await p.click(`.tile[data-value="${id}"]`);           // 1: the shape
+    await p.click('.views [data-value="flat"]');            // 2: its flat pattern
+    await settle(60, p);
+    if (await colours('#drawing', p) < 3) stuck.push(`${id}: no pattern`);
+    if (await p.isVisible('.problem')) stuck.push(`${id}: ${await p.innerText('.problem')}`);
+    await p.click('.finish [href="#mark"]');               // 3: marking it out
+    await p.waitForSelector('#next', { timeout: 5000 }).catch(() => stuck.push(`${id}: no marking steps`));
+  }
+});
 check(`all ${everyShape.length} shapes reach a pattern and marking steps in three taps on a phone`, everyShape.length > 50 && stuck.length === 0, stuck.slice(0, 5).join(' | '));
 
 // --- accessibility -------------------------------------------------------
 const axe = await readFile(require.resolve('axe-core/axe.min.js'), 'utf8');
-for (const look of ['light', 'blue', 'dark']) {
-  await open('settings');
-  await press('settings.look', look);
+await together(['light', 'blue', 'dark'], { width: 390, height: 844 }, async (look, p) => {
+  await open('settings', p);
+  await press('settings.look', look, p);
+  await open('shapes', p);
+  await p.click('.tile[data-value="rc-concentric"]');
+  await press('part.job', undefined, p); // so the job screen has a part on it
+  // A message is measured too faint while it fades out.
+  await p.waitForSelector('#toast', { state: 'visible' });
+  await p.waitForSelector('#toast', { state: 'hidden' });
   const bad = [];
   for (const [width, height] of [[390, 844], [1440, 900]]) {
-    await page.setViewportSize({ width, height });
+    await p.setViewportSize({ width, height });
     for (const screen of ['shapes', 'part', 'keypad', 'job', 'mark', 'output', 'report', 'settings', 'shop']) {
-      await open(screen === 'keypad' ? 'part' : screen);
-      if (screen === 'keypad') { await page.click('.fields [data-do="part.edit"]'); await settle(); }
-      await page.evaluate(axe);
-      bad.push(...await page.evaluate(async (s) => (await window.axe.run(document)).violations.map((v) => `${s}: ${v.id} ${v.nodes[0].target.join(' ')}`), screen));
-      if (screen === 'keypad') await page.keyboard.press('Escape');
+      await open(screen === 'keypad' ? 'part' : screen, p);
+      if (screen === 'keypad') { await p.click('.fields [data-do="part.edit"]'); await settle(150, p); }
+      await p.evaluate(axe);
+      bad.push(...await p.evaluate(async (s) => (await window.axe.run(document)).violations.map((v) => `${s}: ${v.id} ${v.nodes[0].target.join(' ')}`), screen));
+      if (screen === 'keypad') await p.keyboard.press('Escape');
     }
   }
   check(`accessibility checks find nothing wrong in the ${look} look`, bad.length === 0, [...new Set(bad)].slice(0, 6).join(' | '));
-}
+});
+
+// --- languages ------------------------------------------------------------
+await together([['es', 'Ajustes'], ['hi', 'सेटिंग्स'], ['zh', '设置'], ['ja', '設定']], { width: 360, height: 740 }, async ([lang, word], p) => {
+  await open('settings', p);
+  await press('settings.language', lang, p);
+  await p.waitForFunction((l) => document.documentElement.lang.startsWith(l), lang);
+  await settle(150, p);
+  const said = await p.textContent('h1');
+  const warned = (await p.locator('#unchecked a[href*="/issues/new"]').count()) === 1;
+  const left = new Set();
+  const wide = [];
+  const look = async (where) => {
+    (await p.evaluate(async () => [...(await import('/src/i18n/index.js')).missing])).forEach((s) => left.add(s));
+    if (await p.evaluate(() => document.documentElement.scrollWidth > window.innerWidth + 1)) wide.push(where);
+  };
+  for (const id of ['rc-concentric', 'miter-90-4']) {
+    await open('shapes', p);
+    await look('shapes');
+    await p.click(`.tile[data-value="${id}"]`);
+    await settle(150, p);
+    for (const tab of await p.$$eval('.tabs button', (all) => all.map((b) => b.dataset.value))) {
+      await p.click(`.tabs [data-value="${tab}"]`);
+      await look(`part ${tab}`);
+    }
+    await p.click('.tabs button');
+    await p.click('.fields [data-do="part.edit"]');
+    await look('keypad');
+    await p.keyboard.press('Escape');
+    for (const screen of ['job', 'mark', 'output', 'report', 'settings', 'shop']) { await open(screen, p); await look(screen); }
+  }
+  check(`${lang}: the app is translated`, said === word, said);
+  check(`${lang}: Settings says it awaits a native speaker's check`, warned);
+  check(`${lang}: no text on the screens is left in English`, left.size === 0, [...left].slice(0, 12).join(' | '));
+  check(`${lang}: every screen fits a small phone`, wide.length === 0, wide.join(', '));
+});
 await open('settings');
-await press('settings.look', 'light');
+await press('settings.language', 'ja');
+await settle(400);
+await press('settings.language', 'en');
+await settle();
+await page.setViewportSize({ width: 1440, height: 900 });
+check('a language can be changed back to English', (await page.textContent('h1')) === 'Settings');
 
 // --- offline -------------------------------------------------------------
 await settle(600);

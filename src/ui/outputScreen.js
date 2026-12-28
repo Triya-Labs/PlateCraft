@@ -52,7 +52,7 @@ export function render(main) {
     <h1>Print or cut</h1>
     ${job.parts.length ? `<div class="segment scope">${[['part', 'This part'], ['job', `Whole job, ${job.parts.length} part${job.parts.length === 1 ? '' : 's'}`]]
     .map(([v, n]) => `<button data-do="output.scope" data-value="${v}" ${pressed(saved.scope === v)}>${n}</button>`).join('')}</div>` : ''}
-    ${whole ? `<p class="note">${esc(job.name || 'Job without a name')}. One file or print run for everything in the job, with quantities.</p>` : `<p class="note">${esc(g.kind.name(g.params))}${big ? `, biggest blank ${len(big.w)} × ${len(big.h)}, ${g.params.thickness} mm thick` : ''}</p>`}
+    ${whole ? `<p class="note">${job.name ? `<span translate="no">${esc(job.name)}</span>` : '<span>Job without a name</span>'}. <span>One file or print run for everything in the job, with quantities.</span></p>` : `<p class="note"><span>${esc(g.kind.name(g.params))}</span>${big ? `, <span>biggest blank ${len(big.w)} × ${len(big.h)}, ${g.params.thickness} mm thick</span>` : ''}</p>`}
     ${!whole && g.error ? `<p class="problem inline" role="alert">${esc(g.error)} Files can be saved once this is fixed.</p>` : ''}
     <div id="outputs"></div>
     ${whole ? '<a class="btn" href="#job">Back to the job</a><p class="note accuracy">' + ACCURACY + '</p></div></div>' : `<a class="pick" href="#report"><b>Full report</b><span>true lengths, areas and tables</span></a>

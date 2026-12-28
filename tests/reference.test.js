@@ -202,13 +202,18 @@ const REFERENCE = {
   }),
   rectY: [90, 60, 75].map((deg) => () => {
     // Two like legs, 500 wide off an 800 main. The heels, radius 800 about points 700 either side, cross at 700 / 800 = cos.
+    // The plates are 1 thick, so their outer faces, radius 801, cross a little higher, at 700 / 801 = cos. Both heels start there.
     const a = rad(deg), f = flats('rectY', { w: 800, h: 300, wl: 500, wr: 500, al: deg, ar: deg, rl: 300, rr: 300, start: 100, end: 50 }, 1, 'id');
-    const c = Math.acos(700 / 800), wraps = f.filter((x) => !/cheek/i.test(x.name)).reduce((s, x) => s + x.bounds.w * x.qty, 0);
+    const c = Math.acos(700 / 800), s = Math.acos(700 / 801), wraps = f.filter((x) => !/cheek/i.test(x.name)).reduce((s, x) => s + x.bounds.w * x.qty, 0);
     // Cheek: the inlet, and twice (leg's ring sector + outlet straight) less the half of the overlap below the crotch.
     const half = 800 * 800 * c - 700 * 800 * sin(c); // upper half of the overlap of the two circles
+    // The cheek is cut straight across between the heels, which fills the slit from the crotch up to there:
+    // twice the integral of 700 - sqrt(800² - y²) from 800·sin(c) to 800·sin(s).
+    const under = (x) => (800 * 800 * (x + sin(x) * Math.cos(x))) / 2;
+    const slit = 2 * (700 * 800 * (sin(s) - sin(c)) - (under(s) - under(c)));
     return [
-      ['wrappers', wraps, 2 * ((a - c) * 800.5 + 50 + a * 299.5 + 50 + 100), 1e-5],
-      ['cheek', f.find((x) => /cheek/i.test(x.name)).area, 800 * 100 + 2 * ((a / 2) * (800 ** 2 - 300 ** 2) + 500 * 50) - half, 1e-2],
+      ['wrappers', wraps, 2 * ((a - s) * 800.5 + 50 + a * 299.5 + 50 + 100), 1e-5],
+      ['cheek', f.find((x) => /cheek/i.test(x.name)).area, 800 * 100 + 2 * ((a / 2) * (800 ** 2 - 300 ** 2) + 500 * 50) - half + slit, 1e-2],
     ];
   }),
   polyRound: [4, 6, 8].map((n) => () => {

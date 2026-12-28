@@ -52,6 +52,7 @@ export const coneTap = {
     ];
   },
   build: buildConeTap,
+  limits: ({ params: { coneTap: c } }) => ({ branchSize: c.d / c.main }),
   edges: () => joints({ end2: 'Free end of the branch', seam: 'Long seam' }),
   notes: ({ params: { coneTap: c } }, dev, { len }) => [
     `CONICAL BRANCH DIA ${len(c.d)}, ${len(c.base)} AT THE TOP OF THE MAIN   MAIN DIA ${len(c.main)} x ${len(c.mainT)}${c.offset ? `   OFFSET ${len(c.offset)}` : ''}`,
@@ -222,6 +223,7 @@ export const tap = {
     ];
   },
   build: buildTap,
+  cornerSeams: (p) => !round(p),
   edges: (p) => joints({ end1: 'At the duct', end2: 'Branch end', seam: round(p) ? 'Long seam' : 'Corner seams' }),
   notes: ({ params: { tap: q } }) => (q.style === 'shoe' ? ['PUT THE SHOE ON THE SIDE THE AIR COMES FROM'] : []),
   reportData({ data: d }) {

@@ -213,7 +213,7 @@ function orientPiece(piece) {
 }
 
 /** Is this ring position on a rolled curve (rather than a square corner or a straight side)? */
-function onCurve(shape, region) {
+export function onCurve(shape, region) {
   const n = normalizeShape(shape);
   if (n.kind === 'ellipse') return true;
   if (region.type === 'corner') return n.radii[region.q] > 1e-9;

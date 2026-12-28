@@ -28,6 +28,8 @@ export function defaultParams() {
     top: { kind: 'rect', x: 500, y: 800, radius: [0, 0, 0, 0] },
     sizeRef: 'mean',  // both openings are given as 'id' (inside) | 'mean' (mid-thickness) | 'od' (outside)
     height: 600,
+    collar1: 0,       // straight collar on the bottom opening, square to it; 0 for none
+    collar2: 0,       // the same on the top opening
     offsetX: 0,
     offsetY: 0,
     tiltAngle: 0,     // degrees; inclination of the TOP opening plane

@@ -9,7 +9,10 @@
 import { cleanParams } from '../core/params.js';
 import { mergeSame, flatWeight } from '../core/flat.js';
 import { applyJoints, setFace } from '../core/joints.js';
+import { addStiffening, isStiffening } from '../core/stiffen.js';
 import { bendNote } from '../core/bend.js';
+import { allowanceAdvice } from '../core/advice.js';
+import { limitWarnings } from '../core/limits.js';
 import { formatter } from '../core/units.js';
 import { buildFlatSheet } from '../draw/flatSheet.js';
 import { kindOf } from './index.js';
@@ -27,10 +30,11 @@ function totalsOf(flats, params) {
 
 /**
  * @param {Record<string, any>} raw parameters, possibly from outside
+ * @param {{limits?: Record<string, {on:boolean, value:number}>}} [shop] the shop's design limits, see core/limits.js
  * @returns {Record<string, any>} `{ok, def, params, model, dev, flats, issues, totals}`
  *   `flats` is empty whenever an issue has level `error`. A flat that must not be cut has `ok: false`.
  */
-export function evaluatePart(raw) {
+export function evaluatePart(raw, { limits } = {}) {
   /** @type {Record<string, any>} */
   const out = { ok: false, def: null, params: null, model: null, dev: NO_DEV, flats: [], issues: [], totals: NOTHING };
   try {
@@ -46,10 +50,17 @@ export function evaluatePart(raw) {
     out.model = def.build(params);
     out.issues = [...out.model.warnings];
     if (out.issues.some((w) => w.level === 'error')) return out;
+    out.issues.push(...limitWarnings(def.limits?.(out.model), limits));
     out.dev = def.develop(out.model);
-    const net = def.flats ? def.flats(out.model, out.dev) : out.dev.pieces;
+    const plain = def.flats ? def.flats(out.model, out.dev) : out.dev.pieces;
+    const flatWalls = def.stiffen?.(params);
+    const net = flatWalls ? addStiffening(plain, params.stiffen, flatWalls === 'halved') : plain;
+    if (net !== plain && !net.some((f) => f.marks.some(isStiffening))) out.issues.push({ level: 'info', text: 'No flat panel here is wide or long enough to stiffen with these settings' });
+    out.issues.push(...allowanceAdvice(net, params, { corners: def.cornerSeams?.(params) }));
     const cut = applyJoints(net, params.joints, { thickness: params.thickness });
     out.flats = mergeSame(setFace(cut, params.faceUp));
+    const advice = out.issues.filter((w) => w.print).map((w) => w.text);
+    if (advice.length) out.flats = out.flats.map((f) => ({ ...f, advice }));
   } catch (err) {
     console.error(err);
     return { ...out, dev: NO_DEV, flats: [], issues: [...out.issues, FAILED] };
@@ -67,7 +78,8 @@ export function patternSheet(result, opts = {}) {
   const { def, params, model, dev, flats } = result;
   return buildFlatSheet(flats, {
     title: def.name(params),
-    lines: [...(def.notes?.(model, dev, formatter(opts.units)) || []), ...(flats.some((f) => f.bent) ? [bendNote(params, formatter(opts.units))] : [])],
+    lines: [...(def.notes?.(model, dev, formatter(opts.units)) || []), ...(flats.some((f) => f.bent) ? [bendNote(params, formatter(opts.units))] : []),
+      ...(flats[0]?.advice || []).map((s) => s.toUpperCase().replace(/(\d) MM\b/g, '$1 mm'))],
     ...opts,
   });
 }

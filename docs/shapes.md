@@ -14,6 +14,7 @@ The shapes in `src/core/shapes/` are built from the methods in `src/core/flat/`.
 | Approximate | `shapes/revolve.js` | dished-end petals, screw flights |
 | Pipe meeting pipe | `flat/pipecut.js` | pipe branch and its hole |
 | Flat-oval pipe | `flat/section.js` | flat-oval elbow and tee |
+| Any tree of flat faces, with holes | `flat/net.js` | hood, plenum box, end cap, rainwater head, roof cricket, transition on a pipe or cone |
 
 ## Which surface is developed
 
@@ -42,6 +43,22 @@ at the bore of the main and its hole clears the branch at every depth of the wal
   axis, on the mid-thickness surface. Plates cut square there overlap on one face; the report gives the most, and asks for
   a bevel over 1 mm.
 
+## Collars on transitions
+
+`collar1` and `collar2` add a straight strip to an opening, square to the plane of that opening. It is a separate piece
+(`core/collars.js`): the edge of the body is generally not straight on the sheet, so a collar cannot be folded up from it.
+Its girth is that of the opening, less a bend deduction at each square corner. Strips that meet at a square corner are cut
+to the inside size there, as flat panels are. With one or two pieces its seams are on the
+middle of a side; they are always clear of the body's. The body edge becomes `joint1`, the collar's mating edge `joint2`,
+and `end1` or `end2` moves to the free edge. The height is measured without collars.
+
+## Plates that meet at a corner
+
+Flat walls are cut to the inside surface, so square-cut plates touch along the inside corner line and leave the outside
+open for weld. The crotch of a rectangular Y is the one corner that turns the other way: both heel plates lie in the gap
+between the legs. Each starts where its outer corner is the point where the two outer faces cross. The cheeks are cut straight across between
+those two starts, so no slit is left under the plates.
+
 ## Approximate patterns
 
 A dished plate and a screw flight cannot be laid flat exactly. Their flats have `approx: true` and the sheet says so. A
@@ -67,6 +84,7 @@ lock or lap on one side only therefore works however the fitting is split.
 `tests/shapes.test.js`, `tests/junctions.test.js` and `tests/walls.test.js` fold or roll the finished patterns back into
 3D with their own code and measure the result, or compare them with closed forms, numerical integration and hand
 calculations. They cover hand (mirror) as well as size.
+`tests/ovalStack.test.js` does the same for the shapes below.
 
 ## Flat oval
 
@@ -80,6 +98,23 @@ touches the main, as pipe branches do.
 Plates are cut square, so at a corner only one face of each can meet. Sections are cut back until they just touch, and
 the other side is left open for weld. A knuckle curves both ways and cannot be laid flat exactly: its blank is the cone
 that touches it half way along, with the true length of the curve, and the report says how far its edges have to stretch.
+
+## Hoods, boxes and flashings
+
+`flat/net.js` unfolds flat faces joined along their edges, however they branch, and takes the bend allowance out at each
+fold. Openings are placed as they are read standing outside the box, then turned over with the sheet.
+A cricket's face is the triangle between the chimney, the valley and the ridge. In one piece the two upstands stop short
+of the ridge bend, because they would meet end to end there.
+A pipe flashing's cone is cut to the first point of its wall that touches the roof plate.
+`tests/boxesFlashings.test.js` folds or rolls these back and compares them with the roof, the chimney and the pipe.
+
+## Transition on a pipe or cone
+
+The foot is sized square to the centre line, where that line meets the parent. Lines through matching places on both ends
+run on until the wall touches. Flat sides stay flat, and each rolled corner is a cone with its point at a corner of the
+rectangular end, so nothing is approximate. With a round foot, the plate leaves each flat triangle where the triangle
+touches the foot curve, which moves off the quarter point when the branch is shifted.
+`tests/landing.test.js` works the shape out again by bisection and compares distances and lengths on the sheet.
 
 ## Bent profiles, trays and lids
 

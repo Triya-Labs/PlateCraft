@@ -1,6 +1,6 @@
 /**
  * Copies the deployable app shell into dist/ for static hosting
- * (Cloudflare Pages: build command `npm run build`, output directory `dist`).
+ * (Cloudflare: `npx wrangler deploy` runs this first, then uploads `dist`).
  *
  * The app has no compile step; this keeps tests, docs, tools and the legacy
  * prototype out of the published site, and stamps the service worker's cache

@@ -3,3 +3,4 @@ node_modules/
 *.log
 tests/e2e/out/
 dist/
+.wrangler/

@@ -28,7 +28,7 @@ const { chromium } = (() => {
 const repo = join(dirname(fileURLToPath(import.meta.url)), '../..');
 const outDir = join(repo, 'tests/e2e/out');
 // Test the deploy artifact itself: build dist/ and serve it with the rules in
-// its _headers file, as Cloudflare Pages does (so the CSP is exercised too).
+// its _headers file, as Cloudflare does (so the CSP is exercised too).
 execFileSync(process.execPath, [join(repo, 'tools/build.mjs')], { stdio: 'inherit' });
 const root = join(repo, 'dist');
 const headerRules = parseHeaders(await readFile(join(root, '_headers'), 'utf8'));

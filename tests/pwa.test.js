@@ -96,7 +96,7 @@ test('the pre-filled issue carries the version and the job, and stays a valid le
   assert.ok(new URL(huge).searchParams.get('body').includes('attach the saved job'));
 });
 
-test('the Cloudflare Pages build ships the shell and stamps the service worker', async () => {
+test('the Cloudflare build ships the shell and stamps the service worker', async () => {
   const { execFileSync } = await import('node:child_process');
   execFileSync(process.execPath, [join(root, 'tools/build.mjs')], { stdio: 'pipe' });
   const dist = (p) => join(root, 'dist', p);
@@ -115,7 +115,9 @@ test('the Cloudflare Pages build ships the shell and stamps the service worker',
   execFileSync(process.execPath, [join(root, 'tools/build.mjs')], { stdio: 'pipe' });
   assert.ok(readFileSync(dist('sw.js'), 'utf8').includes(v));
   const toml = read('wrangler.toml');
-  assert.ok(/pages_build_output_dir\s*=\s*"\.\/dist"/.test(toml));
+  assert.ok(/\[assets\]\s*directory\s*=\s*"\.\/dist"/.test(toml), 'wrangler deploy uploads dist');
+  assert.ok(/\[build\]\s*command\s*=\s*"npm run build"/.test(toml), 'wrangler deploy builds first');
+  assert.ok(!/pages_build_output_dir/.test(toml), 'a Pages setting makes wrangler deploy fail');
 });
 
 test('every module has a docblock and no leftover debugging', () => {

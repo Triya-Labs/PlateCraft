@@ -95,34 +95,32 @@ npm run serve        # http://localhost:8080
 Then use the browser's **Install** option (or the Install button in the header) to keep it on the
 desktop or home screen. Once installed it works with no network at all.
 
-## Deploying to Cloudflare Pages
+## Deploying to Cloudflare
 
-The live address is **platecraft.openengtools.com**. Its DNS is already on Cloudflare, so Cloudflare adds the
-record itself when the domain is attached to the project.
+The app is a set of static files on Cloudflare Workers, described by `wrangler.toml`. The live address is
+**platecraft.openengtools.com**. Its DNS is already on Cloudflare, so Cloudflare adds the record itself when
+the domain is attached.
 
 **1. Create the project (once).** In the Cloudflare account that holds `openengtools.com`: **Workers & Pages →
-Create application → Pages → Import an existing Git repository**, allow access to
-`Triya-Labs/PlateCraft`, then set:
+Create application**, import `Triya-Labs/PlateCraft` from GitHub, and set:
 
-| Setting                | Value            |
-| ---------------------- | ---------------- |
-| Project name           | `platecraft-oet` |
-| Production branch      | `main`           |
-| Framework preset       | None             |
-| Build command          | `npm run build`  |
-| Build output directory | `dist`           |
+| Setting           | Value                 |
+| ----------------- | --------------------- |
+| Production branch | `main`                |
+| Build command     | `npm run build`       |
+| Deploy command    | `npx wrangler deploy` |
 
-Node is pinned to 22 by `.node-version`. From then on every push to `main` deploys to
-`platecraft-oet.pages.dev`, and other branches get their own preview address.
+Node is pinned to 22 by `.node-version`. From then on every push to `main` deploys to the project's
+`workers.dev` address.
 
-**2. Go live.** When the release is ready, open the project's **Custom domains → Set up a custom domain** and
-enter `platecraft.openengtools.com`. Do not create the DNS record by hand first, or visitors get a 522 error.
-Share only this address: saved jobs belong to the address they were made on.
+**2. Go live.** When the release is ready, open the project's **Settings → Domains & Routes → Add → Custom
+Domain** and enter `platecraft.openengtools.com`. Do not create a DNS record by hand first: Cloudflare refuses a
+name that already has a CNAME record. Share only this address: saved jobs belong to the address they were made on.
 
 **3. Check it.** `npm run check:live -- https://platecraft.openengtools.com` compares every served file and
 header with the current checkout.
 
-To undo a bad release, open **Deployments**, pick the last good one and choose **Rollback to this deployment**.
+To undo a bad release, open **Deployments** and roll back to the last good one.
 
 **Without Git.** `npm run deploy` builds and uploads from a machine (log in once with `npx wrangler login`).
 `npm run preview` serves the built `dist/` locally on port 8080.
@@ -233,8 +231,8 @@ it opens the exact part in the app without looking anything up.
 index.html               app shell
 manifest.webmanifest     PWA manifest
 sw.js                    service worker — precaches the whole app
-_headers                 Cloudflare Pages response headers (caching, CSP)
-wrangler.toml            Cloudflare Pages project settings
+_headers                 Cloudflare response headers (caching, CSP)
+wrangler.toml            Cloudflare project settings
 src/
   core/                  the engine, DOM-free and unit-tested
     vec.js               vector helpers

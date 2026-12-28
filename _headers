@@ -1,4 +1,4 @@
-# Cloudflare Pages response headers.
+# Cloudflare response headers for the static files.
 # The service worker and manifest must always be revalidated so app updates
 # reach installed copies. App files are not content-hashed, so they are
 # revalidated too (cheap 304s); the service worker serves them offline.

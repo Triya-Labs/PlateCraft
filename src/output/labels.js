@@ -12,6 +12,7 @@ import { formatter, formatWeight } from '../core/units.js';
 import { defaultParams } from '../core/model.js';
 import { formatBlank, materialName } from './bom.js';
 import { blankOf } from './nest.js';
+import { tr } from './tr.js';
 
 export const LABEL_SHEETS = [
   { id: 'a4', name: 'A4, 10 labels of 99 × 57 mm', page: [210, 297], cols: 2, rows: 5, w: 99.1, h: 57, left: 4.65, top: 6, gapX: 2.5 },
@@ -51,7 +52,7 @@ export function labelsPDF(items, opts = {}, about = {}) {
   if (!items.length) throw new Error('There are no pieces to label. Check the sizes.');
   const s = LABEL_SHEETS.find((x) => x.id === opts.sheet) || LABEL_SHEETS[0];
   const f = formatter(about.units);
-  const pdf = new PDF(`${about.title || 'Job'} labels`);
+  const pdf = new PDF(tr(`Labels: ${about.title || 'Job'}`));
   const per = s.cols * s.rows, codes = new Map(), uncoded = [];
   let at = Math.min(per - 1, Math.max(0, Math.floor(Number(opts.skip) || 0))), pg = null;
   const total = items.reduce((n, i) => n + (opts.each === false ? 1 : i.flat.qty), 0);
@@ -75,12 +76,12 @@ export function labelsPDF(items, opts = {}, about = {}) {
       let y = top - 10;
       pg.text(lx, y, fitText(flat.tag, 7, w, true), 7, { bold: true });
       y -= 5.5;
-      for (const l of wrapText(flat.name, 3, w).slice(0, 2)) { pg.text(lx, y, fitText(l, 3, w), 3); y -= 3.8; }
+      for (const l of wrapText(tr(flat.name), 3, w).slice(0, 2)) { pg.text(lx, y, fitText(l, 3, w), 3); y -= 3.8; }
       y -= 1;
       const lines = [
-        opts.each === false ? `Quantity ${flat.qty}` : `No. ${i} of ${flat.qty}`,
-        ...(flat.hand === 'pair' ? [opts.each === false ? 'Half to the other hand' : i > pair ? 'Other hand' : 'As drawn'] : []),
-        flat.template ? 'Paper template, not plate' : `${f.lenText(flat.thickness, 2)}, ${materialName(flat)}`,
+        opts.each === false ? tr(`Quantity ${flat.qty}`) : tr(`No. ${i} of ${flat.qty}`),
+        ...(flat.hand === 'pair' ? [tr(opts.each === false ? 'Half to the other hand' : i > pair ? 'Other hand' : 'As drawn')] : []),
+        flat.template ? tr('Paper template, not plate') : `${f.lenText(flat.thickness, 2)}, ${tr(materialName(flat))}`,
         formatBlank(b.l, b.w, f.units.length),
         flat.template ? '' : formatWeight(flatWeight(flat), f.units.weight, 2),
         about.title || '',

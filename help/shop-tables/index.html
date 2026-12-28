@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Set up your shop tables · PlateCraft help</title>
-<meta name="description" content="List the metals, sheets and joint sizes you use once, and the app offers them on every part.">
+<meta name="description" content="List the metals, sheets, joint sizes and duct thicknesses you use once, and the app offers them on every part.">
 <link rel="icon" href="../../assets/icons/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../help.css">
 <script src="../help.js"></script>
@@ -15,8 +15,8 @@
 <div class="frame">
 <details class="menu" open><summary>Contents and search</summary><div class="menu-in">
 <div class="find"><label for="q">Search the help</label><input id="q" type="search" autocomplete="off" placeholder="Kerf, seam, cone…"><div id="hits" role="status"></div></div>
-<nav aria-label="Help pages"><h2>Getting started</h2><ul><li><a href="../">Start here</a></li><li><a href="../first-part/">Your first part</a></li></ul><h2>Making a part</h2><ul><li><a href="../shapes/">Find a shape</a></li><li><a href="../sizes/">Sizes and position</a></li><li><a href="../metal/">Metal and seams</a></li><li><a href="../joints/">Joints and allowances</a></li></ul><h2>Onto the metal</h2><ul><li><a href="../jobs/">Jobs</a></li><li><a href="../marking-out/">Marking out</a></li><li><a href="../cut-files/">Cut files</a></li><li><a href="../printing/">Full-size printing</a></li><li><a href="../plate-list/">Plate list and sheets</a></li></ul><h2>Shapes in detail</h2><ul><li><a href="../rolled/">Cylinders and cones</a></li><li><a href="../transitions/">Transitions</a></li><li><a href="../miter-bends/">Miter bends</a></li><li><a href="../ducts/">Ducts and elbows</a></li><li><a href="../hoppers/">Hoppers</a></li><li><a href="../branches/">Pipe branches</a></li><li><a href="../folded/">Profiles and trays</a></li></ul><h2>Good to know</h2><ul><li><a href="../shop-tables/" aria-current="page">Shop tables</a></li><li><a href="../units/">Units and looks</a></li><li><a href="../accuracy/">Accuracy and checks</a></li><li><a href="../offline/">Install and offline</a></li><li><a href="../problems/">Problems and fixes</a></li><li><a href="../words/">Words</a></li></ul></nav></div></details>
-<main id="main"><h1>Set up your shop tables</h1><p class="lead">List the metals, sheets and joint sizes you use once, and the app offers them on every part.</p>
+<nav aria-label="Help pages"><h2>Getting started</h2><ul><li><a href="../">Start here</a></li><li><a href="../first-part/">Your first part</a></li></ul><h2>Making a part</h2><ul><li><a href="../shapes/">Find a shape</a></li><li><a href="../sizes/">Sizes and position</a></li><li><a href="../metal/">Metal and seams</a></li><li><a href="../joints/">Joints and allowances</a></li></ul><h2>Onto the metal</h2><ul><li><a href="../jobs/">Jobs</a></li><li><a href="../marking-out/">Marking out</a></li><li><a href="../cut-files/">Cut files</a></li><li><a href="../printing/">Full-size printing</a></li><li><a href="../plate-list/">Plate list and sheets</a></li></ul><h2>Shapes in detail</h2><ul><li><a href="../rolled/">Cylinders and cones</a></li><li><a href="../tanks/">Tanks and silos</a></li><li><a href="../transitions/">Transitions</a></li><li><a href="../miter-bends/">Miter bends</a></li><li><a href="../ducts/">Ducts and elbows</a></li><li><a href="../oval/">Flat oval</a></li><li><a href="../hoods/">Hoods and boxes</a></li><li><a href="../hoppers/">Hoppers</a></li><li><a href="../branches/">Pipe branches</a></li><li><a href="../junctions/">Y-pieces and joints</a></li><li><a href="../folded/">Profiles and trays</a></li><li><a href="../roofing/">Roof flashings</a></li><li><a href="../cladding/">Cladding</a></li><li><a href="../plates/">Flanges and plates</a></li></ul><h2>Good to know</h2><ul><li><a href="../shop-tables/" aria-current="page">Shop tables</a></li><li><a href="../design-checks/">Design checks</a></li><li><a href="../units/">Units and language</a></li><li><a href="../accuracy/">Accuracy and checks</a></li><li><a href="../offline/">Install and offline</a></li><li><a href="../problems/">Problems and fixes</a></li><li><a href="../words/">Words</a></li></ul></nav></div></details>
+<main id="main"><h1>Set up your shop tables</h1><p class="lead">List the metals, sheets, joint sizes and duct thicknesses you use once, and the app offers them on every part.</p>
 <figure class="shot"><picture><source media="(max-width: 699px)" srcset="../img/shop-phone.webp" width="390" height="780"><img src="../img/shop-wide.webp" width="1280" height="760" alt="The Shop tables screen with metals and their densities" loading="lazy"></picture><figcaption>Open it from Settings, under Your shop.</figcaption></figure>
 
 <h2 id="metals">Metals</h2>
@@ -29,6 +29,18 @@
 <h2 id="usual-joint-sizes">Usual joint sizes</h2>
 <p>Type the lap, lock or flange sizes your shop uses. They are filled in when you choose that <a href="../joints/">joint</a>. Leave a box empty to be asked each time.</p>
 
+<h2 id="duct-thickness">Duct thickness</h2>
+<p>Many duct standards set the thickness by size and pressure. Type the rows from the standard your ducts follow, and the app offers that thickness on each duct.</p>
+<p><b>The table starts empty.</b> Standards differ by country and edition, so PlateCraft does not supply any figures. Copy them from your own standard.</p>
+<figure class="shot"><picture><source media="(max-width: 699px)" srcset="../img/ducts-phone.webp" width="390" height="780"><img src="../img/ducts-wide.webp" width="1280" height="760" alt="One filled row in the duct thickness table" loading="lazy"></picture><figcaption>The figures here are only an example, not from a standard.</figcaption></figure>
+<ol>
+  <li>Under <b>Duct thickness</b>, tap <b>Add a duct row</b>.</li>
+  <li>Choose <b>Rectangular</b> or <b>Round</b>, and a metal or <b>Any metal</b>.</li>
+  <li>Type the largest size and pressure the row covers, then the thickness. For suction, type the pressure with a minus sign. The row works once every box is filled.</li>
+  <li>Open a duct, go to its <b>Metal</b> tab and type the <b>Duct pressure</b>. The app shows the row that fits. Tap <b>Use</b> to take its thickness.</li>
+</ol>
+<p>The app uses the smallest row that covers the longest side or the diameter. A row for the part’s own metal comes before one for any metal. Pressure rows do not cover suction, so add separate rows for it. Nothing changes until you tap <b>Use</b>, and if no row fits, the app says so.</p>
+
 <h2 id="changing-the-tables-later">Changing the tables later</h2>
 <ul>
   <li>Parts you have already saved keep the metal and sizes they have.</li>
@@ -36,8 +48,8 @@
   <li><b>Put back the starting tables</b> clears your changes.</li>
   <li><a href="../jobs/#keep-a-copy">Back up all jobs</a> saves these tables too, so you can move them to another device.</li>
 </ul>
-<div class="turn"><a href="../folded/"><small>Back</small>Profiles and trays</a><a class="next" href="../units/"><small>Next</small>Units and looks</a></div>
-</main><aside class="toc"><p>On this page</p><ul><li><a href="#metals">Metals</a></li><li><a href="#sheets-in-stock">Sheets in stock</a></li><li><a href="#usual-joint-sizes">Usual joint sizes</a></li><li><a href="#changing-the-tables-later">Changing the tables later</a></li></ul></aside>
+<div class="turn"><a href="../plates/"><small>Back</small>Flanges and plates</a><a class="next" href="../design-checks/"><small>Next</small>Design checks</a></div>
+</main><aside class="toc"><p>On this page</p><ul><li><a href="#metals">Metals</a></li><li><a href="#sheets-in-stock">Sheets in stock</a></li><li><a href="#usual-joint-sizes">Usual joint sizes</a></li><li><a href="#duct-thickness">Duct thickness</a></li><li><a href="#changing-the-tables-later">Changing the tables later</a></li></ul></aside>
 </div>
 </body>
 </html>

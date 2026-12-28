@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Design checks · PlateCraft help</title>
+<meta name="description" content="Turn on the rules your job uses, and the app warns you when a part breaks one.">
+<link rel="icon" href="../../assets/icons/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../help.css">
+<script src="../help.js"></script>
+</head>
+<body data-root="../">
+<a class="skip" href="#main">Skip to the text</a>
+<header class="bar"><a class="name" href="../">PlateCraft <span>help</span></a><a class="open" href="../../">Open the app</a></header>
+<div class="frame">
+<details class="menu" open><summary>Contents and search</summary><div class="menu-in">
+<div class="find"><label for="q">Search the help</label><input id="q" type="search" autocomplete="off" placeholder="Kerf, seam, cone…"><div id="hits" role="status"></div></div>
+<nav aria-label="Help pages"><h2>Getting started</h2><ul><li><a href="../">Start here</a></li><li><a href="../first-part/">Your first part</a></li></ul><h2>Making a part</h2><ul><li><a href="../shapes/">Find a shape</a></li><li><a href="../sizes/">Sizes and position</a></li><li><a href="../metal/">Metal and seams</a></li><li><a href="../joints/">Joints and allowances</a></li></ul><h2>Onto the metal</h2><ul><li><a href="../jobs/">Jobs</a></li><li><a href="../marking-out/">Marking out</a></li><li><a href="../cut-files/">Cut files</a></li><li><a href="../printing/">Full-size printing</a></li><li><a href="../plate-list/">Plate list and sheets</a></li></ul><h2>Shapes in detail</h2><ul><li><a href="../rolled/">Cylinders and cones</a></li><li><a href="../tanks/">Tanks and silos</a></li><li><a href="../transitions/">Transitions</a></li><li><a href="../miter-bends/">Miter bends</a></li><li><a href="../ducts/">Ducts and elbows</a></li><li><a href="../oval/">Flat oval</a></li><li><a href="../hoods/">Hoods and boxes</a></li><li><a href="../hoppers/">Hoppers</a></li><li><a href="../branches/">Pipe branches</a></li><li><a href="../junctions/">Y-pieces and joints</a></li><li><a href="../folded/">Profiles and trays</a></li><li><a href="../roofing/">Roof flashings</a></li><li><a href="../cladding/">Cladding</a></li><li><a href="../plates/">Flanges and plates</a></li></ul><h2>Good to know</h2><ul><li><a href="../shop-tables/">Shop tables</a></li><li><a href="../design-checks/" aria-current="page">Design checks</a></li><li><a href="../units/">Units and language</a></li><li><a href="../accuracy/">Accuracy and checks</a></li><li><a href="../offline/">Install and offline</a></li><li><a href="../problems/">Problems and fixes</a></li><li><a href="../words/">Words</a></li></ul></nav></div></details>
+<main id="main"><h1>Design checks</h1><p class="lead">Turn on the rules your job uses, and the app warns you when a part breaks one.</p>
+<figure class="shot"><picture><source media="(max-width: 699px)" srcset="../img/checks-phone.webp" width="390" height="780"><img src="../img/checks-wide.webp" width="1280" height="760" alt="The design checks in Settings, each with a value and an on or off button" loading="lazy"></picture><figcaption>Every check is off until you turn it on.</figcaption></figure>
+
+<ol>
+  <li>Open <b>Settings</b> and find <b>Design checks</b>.</li>
+  <li>Type the value from your specification. That turns the check on.</li>
+  <li>Tap a check to turn it on or off.</li>
+</ol>
+<div class="scroll" tabindex="0"><table>
+  <tr><th>Check</th><th>Warns when</th></tr>
+  <tr><td>Rectangular elbow, least radius</td><td>The bend is tighter than your value × the width</td></tr>
+  <tr><td>Round bend, least radius</td><td>The bend is tighter than your value × the diameter</td></tr>
+  <tr><td>Miter cut, greatest angle</td><td>Each cut is steeper than your value</td></tr>
+  <tr><td>Reducer, greatest taper</td><td>Opposite walls open or close faster than your value</td></tr>
+  <tr><td>Round branch, greatest size</td><td>The branch is too large for its main</td></tr>
+  <tr><td>Branch, greatest entry angle</td><td>The branch meets the main too squarely</td></tr>
+</table></div>
+<p>A warning never stops you making the part.</p>
+<p>The starting values are common ones, not a standard. Rules differ by country and by contract, so use the numbers from your own job. Passing these checks does not show that a part meets a code.</p>
+<div class="turn"><a href="../shop-tables/"><small>Back</small>Shop tables</a><a class="next" href="../units/"><small>Next</small>Units and language</a></div>
+</main>
+</div>
+</body>
+</html>

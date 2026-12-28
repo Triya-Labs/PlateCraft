@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Plate list, sheets and cost · PlateCraft help</title>
+<title>Plate list, sheets, billing and cost · PlateCraft help</title>
 <meta name="description" content="See how much metal to order, how the blanks fit on your sheets, and what it costs at your own rates.">
 <link rel="icon" href="../../assets/icons/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../help.css">
@@ -15,9 +15,9 @@
 <div class="frame">
 <details class="menu" open><summary>Contents and search</summary><div class="menu-in">
 <div class="find"><label for="q">Search the help</label><input id="q" type="search" autocomplete="off" placeholder="Kerf, seam, cone…"><div id="hits" role="status"></div></div>
-<nav aria-label="Help pages"><h2>Getting started</h2><ul><li><a href="../">Start here</a></li><li><a href="../first-part/">Your first part</a></li></ul><h2>Making a part</h2><ul><li><a href="../shapes/">Find a shape</a></li><li><a href="../sizes/">Sizes and position</a></li><li><a href="../metal/">Metal and seams</a></li><li><a href="../joints/">Joints and allowances</a></li></ul><h2>Onto the metal</h2><ul><li><a href="../jobs/">Jobs</a></li><li><a href="../marking-out/">Marking out</a></li><li><a href="../cut-files/">Cut files</a></li><li><a href="../printing/">Full-size printing</a></li><li><a href="../plate-list/" aria-current="page">Plate list and sheets</a></li></ul><h2>Shapes in detail</h2><ul><li><a href="../rolled/">Cylinders and cones</a></li><li><a href="../transitions/">Transitions</a></li><li><a href="../miter-bends/">Miter bends</a></li><li><a href="../ducts/">Ducts and elbows</a></li><li><a href="../hoppers/">Hoppers</a></li><li><a href="../branches/">Pipe branches</a></li><li><a href="../folded/">Profiles and trays</a></li></ul><h2>Good to know</h2><ul><li><a href="../shop-tables/">Shop tables</a></li><li><a href="../units/">Units and looks</a></li><li><a href="../accuracy/">Accuracy and checks</a></li><li><a href="../offline/">Install and offline</a></li><li><a href="../problems/">Problems and fixes</a></li><li><a href="../words/">Words</a></li></ul></nav></div></details>
-<main id="main"><h1>Plate list, sheets and cost</h1><p class="lead">See how much metal to order, how the blanks fit on your sheets, and what it costs at your own rates.</p>
-<figure class="shot"><picture><source media="(max-width: 699px)" srcset="../img/bom-phone.webp" width="390" height="780"><img src="../img/bom-wide.webp" width="1280" height="760" alt="The plate list with blanks laid out on a sheet" loading="lazy"></picture><figcaption>Blanks fitted on the sheet size you typed.</figcaption></figure>
+<nav aria-label="Help pages"><h2>Getting started</h2><ul><li><a href="../">Start here</a></li><li><a href="../first-part/">Your first part</a></li></ul><h2>Making a part</h2><ul><li><a href="../shapes/">Find a shape</a></li><li><a href="../sizes/">Sizes and position</a></li><li><a href="../metal/">Metal and seams</a></li><li><a href="../joints/">Joints and allowances</a></li></ul><h2>Onto the metal</h2><ul><li><a href="../jobs/">Jobs</a></li><li><a href="../marking-out/">Marking out</a></li><li><a href="../cut-files/">Cut files</a></li><li><a href="../printing/">Full-size printing</a></li><li><a href="../plate-list/" aria-current="page">Plate list and sheets</a></li></ul><h2>Shapes in detail</h2><ul><li><a href="../rolled/">Cylinders and cones</a></li><li><a href="../tanks/">Tanks and silos</a></li><li><a href="../transitions/">Transitions</a></li><li><a href="../miter-bends/">Miter bends</a></li><li><a href="../ducts/">Ducts and elbows</a></li><li><a href="../oval/">Flat oval</a></li><li><a href="../hoods/">Hoods and boxes</a></li><li><a href="../hoppers/">Hoppers</a></li><li><a href="../branches/">Pipe branches</a></li><li><a href="../junctions/">Y-pieces and joints</a></li><li><a href="../folded/">Profiles and trays</a></li><li><a href="../roofing/">Roof flashings</a></li><li><a href="../cladding/">Cladding</a></li><li><a href="../plates/">Flanges and plates</a></li></ul><h2>Good to know</h2><ul><li><a href="../shop-tables/">Shop tables</a></li><li><a href="../design-checks/">Design checks</a></li><li><a href="../units/">Units and language</a></li><li><a href="../accuracy/">Accuracy and checks</a></li><li><a href="../offline/">Install and offline</a></li><li><a href="../problems/">Problems and fixes</a></li><li><a href="../words/">Words</a></li></ul></nav></div></details>
+<main id="main"><h1>Plate list, sheets, billing and cost</h1><p class="lead">See how much metal to order, how the blanks fit on your sheets, and what it costs at your own rates.</p>
+<figure class="shot"><picture><source media="(max-width: 699px)" srcset="../img/bom-phone.webp" width="390" height="780"><img src="../img/bom-wide.webp" width="1280" height="760" alt="The plate list with blanks laid out on a sheet" loading="lazy"></picture><figcaption>Blanks fitted on the stock sheet you chose.</figcaption></figure>
 
 <h2 id="plate-bom">Plate BOM</h2>
 <p>Under <b>Print or cut</b>, <b>Plate BOM and sheets</b> lists every blank with its quantity, overall size, area and weight. Parts are grouped by material and thickness, because each group comes from different sheets.</p>
@@ -25,7 +25,7 @@
 
 <h2 id="how-many-sheets">How many sheets</h2>
 <ul>
-  <li>Type the length and width of the sheet you buy.</li>
+  <li>Choose a <b>stock sheet</b>. The list comes from your <a href="../shop-tables/#sheets-in-stock">shop tables</a>. Choose <b>Other size</b> to type one.</li>
   <li>The gap between parts comes from your cutting method. <b>Clear edge round the sheet</b> keeps parts away from the edge.</li>
   <li>For brushed or patterned metal, tick <b>Keep parts in line with the sheet</b>, so no part is turned across the grain.</li>
 </ul>
@@ -34,6 +34,15 @@
 <h2 id="offcuts">Offcuts</h2>
 <p>Open <b>Offcuts on this device</b> and add the pieces you have, with their metal and size. Tick <b>Use offcuts before new sheets</b> to fill those first.</p>
 <p>Once the job is cut, tap <b>Sheets are cut: update my offcuts</b>. It removes the pieces you used and adds the leftovers worth keeping.</p>
+
+<h2 id="bill-the-work-by-area">Bill the work by area</h2>
+<figure class="shot"><picture><source media="(max-width: 699px)" srcset="../img/measure-phone.webp" width="390" height="780"><img src="../img/measure-wide.webp" width="1280" height="760" alt="The measurement sheet card with the area to bill and the metal used" loading="lazy"></picture><figcaption>Area to bill beside the metal really used.</figcaption></figure>
+<p>Ductwork is often paid by surface area. The <b>Measurement sheet</b> gives two areas for each part:</p>
+<ul>
+  <li><b>Area to bill</b> is the average outside perimeter of the two ends × the centre-line length.</li>
+  <li><b>Metal used</b> is the area of the blanks with their joints, before sheet waste.</li>
+</ul>
+<p>The two differ on anything tapered. Contracts measure in different ways, so agree with your customer which one is paid. Some shapes have no billing measure yet. The sheet names them and leaves them out of the total.</p>
 
 <h2 id="labels">Labels</h2>
 <p><b>Piece labels</b> prints a sticker for each blank with its tag, size and weight. The code on it opens the part on any phone. Print the labels at 100%, like a template.</p>
@@ -49,7 +58,7 @@
   <tr><td>Nested cut files</td><td>Cutting every blank from full sheets, as laid out on screen</td></tr>
 </table></div>
 <div class="turn"><a href="../printing/"><small>Back</small>Full-size printing</a><a class="next" href="../rolled/"><small>Next</small>Cylinders and cones</a></div>
-</main><aside class="toc"><p>On this page</p><ul><li><a href="#plate-bom">Plate BOM</a></li><li><a href="#how-many-sheets">How many sheets</a></li><li><a href="#offcuts">Offcuts</a></li><li><a href="#labels">Labels</a></li><li><a href="#cost">Cost</a></li><li><a href="#save-it">Save it</a></li></ul></aside>
+</main><aside class="toc"><p>On this page</p><ul><li><a href="#plate-bom">Plate BOM</a></li><li><a href="#how-many-sheets">How many sheets</a></li><li><a href="#offcuts">Offcuts</a></li><li><a href="#bill-the-work-by-area">Bill the work by area</a></li><li><a href="#labels">Labels</a></li><li><a href="#cost">Cost</a></li><li><a href="#save-it">Save it</a></li></ul></aside>
 </div>
 </body>
 </html>

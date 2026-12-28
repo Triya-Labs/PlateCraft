@@ -4,7 +4,7 @@
  */
 
 import { buildOvalTee, OVAL_TEE } from '../core/shapes/ovalTee.js';
-import { size, angle, choice, heading, actions, SIZE_REF } from './fields.js';
+import { size, angle, choice, heading, SIZE_REF } from './fields.js';
 import { flatPart, metalTab, joints, divisionsField, card, ordinateSection, SHEET } from './shared.js';
 
 export const ovalTee = {
@@ -32,10 +32,11 @@ export const ovalTee = {
       return [
         heading('Main duct'), size('ovalTee.w', 'Size across the branch'), size('ovalTee.h', 'Size in line with the branch'),
         heading('Branch leaves from the'),
-        actions([
-          ['Flat side', (q) => { const t = q.ovalTee; [t.w, t.h] = [Math.max(t.w, t.h), Math.min(t.w, t.h)]; }],
-          ['Rounded side', (q) => { const t = q.ovalTee; [t.w, t.h] = [Math.min(t.w, t.h), Math.max(t.w, t.h)]; }],
-        ]),
+        choice('ovalTee.from', [['flat', 'Flat side'], ['round', 'Rounded side']], {
+          // Which way the main lies is held in its two sizes.
+          value: p.ovalTee.w >= p.ovalTee.h ? 'flat' : 'round',
+          apply(q, v) { const t = q.ovalTee, sizes = [t.w, t.h].map(Number).sort((a, b) => a - b); [t.h, t.w] = v === 'flat' ? sizes : sizes.reverse(); },
+        }),
         heading('Branch duct'), size('ovalTee.along', 'Size along the main'), size('ovalTee.across', 'Size across the main'),
         size('ovalTee.reach', 'Length from the centre of the main'),
         heading('These sizes are'), choice('ovalTee.sizeRef', SIZE_REF),

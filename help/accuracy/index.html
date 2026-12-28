@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>How accurate the patterns are · PlateCraft help</title>
-<meta name="description" content="The geometry is exact. Your metal, tools and hands add the rest, so cut one test piece before a batch.">
+<meta name="description" content="The geometry is exact, except for a few shapes listed below. Your metal, tools and hands add the rest, so cut one test piece before a batch.">
 <link rel="icon" href="../../assets/icons/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../help.css">
 <script src="../help.js"></script>
@@ -15,14 +15,17 @@
 <div class="frame">
 <details class="menu" open><summary>Contents and search</summary><div class="menu-in">
 <div class="find"><label for="q">Search the help</label><input id="q" type="search" autocomplete="off" placeholder="Kerf, seam, cone…"><div id="hits" role="status"></div></div>
-<nav aria-label="Help pages"><h2>Getting started</h2><ul><li><a href="../">Start here</a></li><li><a href="../first-part/">Your first part</a></li></ul><h2>Making a part</h2><ul><li><a href="../shapes/">Find a shape</a></li><li><a href="../sizes/">Sizes and position</a></li><li><a href="../metal/">Metal and seams</a></li><li><a href="../joints/">Joints and allowances</a></li></ul><h2>Onto the metal</h2><ul><li><a href="../jobs/">Jobs</a></li><li><a href="../marking-out/">Marking out</a></li><li><a href="../cut-files/">Cut files</a></li><li><a href="../printing/">Full-size printing</a></li><li><a href="../plate-list/">Plate list and sheets</a></li></ul><h2>Shapes in detail</h2><ul><li><a href="../rolled/">Cylinders and cones</a></li><li><a href="../transitions/">Transitions</a></li><li><a href="../miter-bends/">Miter bends</a></li><li><a href="../ducts/">Ducts and elbows</a></li><li><a href="../hoppers/">Hoppers</a></li><li><a href="../branches/">Pipe branches</a></li><li><a href="../folded/">Profiles and trays</a></li></ul><h2>Good to know</h2><ul><li><a href="../shop-tables/">Shop tables</a></li><li><a href="../units/">Units and looks</a></li><li><a href="../accuracy/" aria-current="page">Accuracy and checks</a></li><li><a href="../offline/">Install and offline</a></li><li><a href="../problems/">Problems and fixes</a></li><li><a href="../words/">Words</a></li></ul></nav></div></details>
-<main id="main"><h1>How accurate the patterns are</h1><p class="lead">The geometry is exact. Your metal, tools and hands add the rest, so cut one test piece before a batch.</p>
+<nav aria-label="Help pages"><h2>Getting started</h2><ul><li><a href="../">Start here</a></li><li><a href="../first-part/">Your first part</a></li></ul><h2>Making a part</h2><ul><li><a href="../shapes/">Find a shape</a></li><li><a href="../sizes/">Sizes and position</a></li><li><a href="../metal/">Metal and seams</a></li><li><a href="../joints/">Joints and allowances</a></li></ul><h2>Onto the metal</h2><ul><li><a href="../jobs/">Jobs</a></li><li><a href="../marking-out/">Marking out</a></li><li><a href="../cut-files/">Cut files</a></li><li><a href="../printing/">Full-size printing</a></li><li><a href="../plate-list/">Plate list and sheets</a></li></ul><h2>Shapes in detail</h2><ul><li><a href="../rolled/">Cylinders and cones</a></li><li><a href="../tanks/">Tanks and silos</a></li><li><a href="../transitions/">Transitions</a></li><li><a href="../miter-bends/">Miter bends</a></li><li><a href="../ducts/">Ducts and elbows</a></li><li><a href="../oval/">Flat oval</a></li><li><a href="../hoods/">Hoods and boxes</a></li><li><a href="../hoppers/">Hoppers</a></li><li><a href="../branches/">Pipe branches</a></li><li><a href="../junctions/">Y-pieces and joints</a></li><li><a href="../folded/">Profiles and trays</a></li><li><a href="../roofing/">Roof flashings</a></li><li><a href="../cladding/">Cladding</a></li><li><a href="../plates/">Flanges and plates</a></li></ul><h2>Good to know</h2><ul><li><a href="../shop-tables/">Shop tables</a></li><li><a href="../design-checks/">Design checks</a></li><li><a href="../units/">Units and language</a></li><li><a href="../accuracy/" aria-current="page">Accuracy and checks</a></li><li><a href="../offline/">Install and offline</a></li><li><a href="../problems/">Problems and fixes</a></li><li><a href="../words/">Words</a></li></ul></nav></div></details>
+<main id="main"><h1>How accurate the patterns are</h1><p class="lead">The geometry is exact, except for a few shapes listed below. Your metal, tools and hands add the rest, so cut one test piece before a batch.</p>
 <h2 id="what-the-app-works-out">What the app works out</h2>
 <ul>
   <li>Every line on a pattern is as long as the same line on the finished part. The report shows the largest difference it found, which should read zero.</li>
   <li>Round ends are cut to the full circumference unless you choose straight facets.</li>
   <li>Thickness is allowed for once you say whether your sizes are inside, mid-metal or outside.</li>
 </ul>
+
+<h2 id="patterns-that-are-approximate">Patterns that are approximate</h2>
+<p>Some shapes curve two ways and cannot be laid flat exactly. These are pressed petals of dished ends, knuckles, and screw flights. The app marks them as approximate. Make one as a trial and leave metal to trim.</p>
 
 <h2 id="what-it-cannot-know">What it cannot know</h2>
 <ul>
@@ -33,6 +36,19 @@
   <li><b>Offcuts.</b> The weight shown is the parts, not the sheet you buy. The <a href="../plate-list/">plate list</a> counts whole sheets.</li>
 </ul>
 
+<h2 id="what-to-allow-for-yourself">What to allow for yourself</h2>
+<p>The flat pattern leaves these to you. When one applies, the app says so in the words below, with the sizes for your part.</p>
+<div class="scroll" tabindex="0"><table>
+  <tr><th>Where</th><th>What the app says</th><th>What to do</th></tr>
+  <tr><td>Pieces that meet at an angle: miter and tapered bends, dome rings, Y-piece legs, flat-oval elbows</td><td>“Bevel the edges where the pieces meet. Cut square, the plates overlap by up to 4.0 mm on one face there.”</td><td>Bevel or grind that edge. The pattern is cut to the middle of the metal. The note shows when the overlap is over 1 mm</td></tr>
+  <tr><td>Laps that fold at a corner, locks and flanges</td><td>“Strips for laps, locks and flanges are added at the width you entered. Where one folds, allow for the metal its bend uses.”</td><td>Fold a test strip, then type a width that <a href="../joints/#laps-and-locks-at-a-corner">includes the fold</a></td></tr>
+  <tr><td>A weld gap at a square corner</td><td>“Held to the inside size, a weld gap of 3 mm at a square corner opens to about 2.1 mm.”</td><td>Type about <a href="../joints/#weld-gaps-at-a-square-corner">1.4 times the gap you want</a></td></tr>
+  <tr><td>Pressed petals and screw flights</td><td>“This surface cannot be flattened exactly. Make one as a trial before you cut the rest.”</td><td>Form one, measure it, and correct the trim</td></tr>
+  <tr><td>Bends</td><td>“Bends are worked out with K 0.44. Confirm it with a test bend in your own metal.”</td><td><a href="../metal/#bends">Make a test bend</a> and type your own K-factor</td></tr>
+</table></div>
+<p>The first four show on the part screen and in the report. The advice about K is only in the report and, in a shorter form, on the pattern sheet. The pattern sheet repeats the bevel, strip and weld gap notes in full, and marks petals and screw flights as approximate.</p>
+<p><b>DXF cut files do not carry these notes.</b> If you send a cut file to someone else, send the pattern sheet with it, and read that sheet before you cut or fit.</p>
+
 <h2 id="check-before-you-cut">Check before you cut</h2>
 <ol>
   <li>Measure the overall width and height of the marked blank against the app.</li>
@@ -42,8 +58,8 @@
 </ol>
 
 <p>PlateCraft works out shapes. It does not check strength, pressure or code compliance. That stays with the person responsible for the job.</p>
-<div class="turn"><a href="../units/"><small>Back</small>Units and looks</a><a class="next" href="../offline/"><small>Next</small>Install and offline</a></div>
-</main><aside class="toc"><p>On this page</p><ul><li><a href="#what-the-app-works-out">What the app works out</a></li><li><a href="#what-it-cannot-know">What it cannot know</a></li><li><a href="#check-before-you-cut">Check before you cut</a></li></ul></aside>
+<div class="turn"><a href="../units/"><small>Back</small>Units and language</a><a class="next" href="../offline/"><small>Next</small>Install and offline</a></div>
+</main><aside class="toc"><p>On this page</p><ul><li><a href="#what-the-app-works-out">What the app works out</a></li><li><a href="#patterns-that-are-approximate">Patterns that are approximate</a></li><li><a href="#what-it-cannot-know">What it cannot know</a></li><li><a href="#what-to-allow-for-yourself">What to allow for yourself</a></li><li><a href="#check-before-you-cut">Check before you cut</a></li></ul></aside>
 </div>
 </body>
 </html>

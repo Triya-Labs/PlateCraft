@@ -1924,4 +1924,9 @@ export const TEXT = [
   ['longest', 'la más larga', 'सबसे लंबा', '最长', '最長'],
   ['shortest', 'la más corta', 'सबसे छोटा', '最短', '最短'],
   ['600, 30 cm or 2 3/8"', '600, 30 cm o 2 3/8"', '600, 30 cm या 2 3/8"', '600、30 cm 或 2 3/8"', '600、30 cm、2 3/8"'],
+  ['{n} end', '{n} final', '{n} सिरा', '{n} 末端', '{n} 終端'],
+  ['Cut to the main', 'Corte contra el principal', 'मेन तक कट', '切到主管', '主管への切断'],
+  ['Joint to the roof plate', 'Unión con la chapa del techo', 'छत की प्लेट से जॉइंट', '与屋面板的接缝', '屋根板との継ぎ目'],
+  ['Joint, inlet side', 'Unión, lado de entrada', 'जॉइंट, इनलेट साइड', '接缝，进口侧', '継ぎ目、入口側'],
+  ['Joint, outlet side', 'Unión, lado de salida', 'जॉइंट, आउटलेट साइड', '接缝，出口侧', '継ぎ目、出口側'],
 ];

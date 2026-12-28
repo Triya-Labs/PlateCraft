@@ -21,6 +21,7 @@ export const saved = {
   length: 'mm',
   weight: 'kg',
   sheet: [2500, 1250],
+  ductPressure: 500, // Pa, for the shop's duct thickness table; negative is suction
   params: presetParams('rc-concentric'),
   marking: { step: 0, piece: 0, xy: false },
   exportDims: 'labels',
@@ -53,6 +54,7 @@ export function load() {
     if (LENGTH_UNITS.some((u) => u.id === raw.length)) saved.length = raw.length;
     if (WEIGHT_UNITS.some((u) => u.id === raw.weight)) saved.weight = raw.weight;
     if (Array.isArray(raw.sheet) && raw.sheet.length === 2 && raw.sheet.every((v) => v > 0)) saved.sheet = raw.sheet.map(Number);
+    if (Number.isFinite(raw.ductPressure) && raw.ductPressure !== 0 && Math.abs(raw.ductPressure) <= 1e6) saved.ductPressure = raw.ductPressure;
     if (['none', 'labels', 'full'].includes(raw.exportDims)) saved.exportDims = raw.exportDims;
     saved.exportNumbers = raw.exportNumbers !== false;
     saved.limits = cleanLimits(raw.limits);
@@ -149,10 +151,14 @@ export const units = () => ({ length: saved.length, weight: saved.weight });
 export const len = (mm, dp = 0) => formatLength(mm, saved.length, dp);
 export const weight = (kg, dp = 1) => formatWeight(kg, saved.weight, dp);
 
+/** One inch of water gauge, in Pa. */
+export const INCH_WATER = 249.089;
+
 /** How a field's number is typed: label, size of one unit, and the ± step. */
 export function fieldUnit(f) {
   if (f.unit === 'length') return entryUnit(saved.length);
   if (f.unit === 'thick') return isImperial(saved.length) ? { label: 'in', mm: 25.4, step: 0.005 } : { label: 'mm', mm: 1, step: 0.1 };
+  if (f.unit === 'pressure') return isImperial(saved.length) ? { label: 'in. w.g.', mm: INCH_WATER, step: 0.5 } : { label: 'Pa', mm: 1, step: 50 };
   const step = { angle: 5, mm: 0.1, '%': 1, 'kg/m³': 10 }[f.unit] ?? 1;
   return { label: f.unit === 'angle' ? '°' : f.unit, mm: 1, step };
 }
@@ -161,5 +167,6 @@ export function showField(f, value) {
   if (f.unit === 'length') return len(value, 1);
   if (f.unit === 'thick') return isImperial(saved.length) ? `${(value / 25.4).toFixed(4)}″` : `${+value.toFixed(3)} mm`;
   if (f.unit === 'angle') return `${+value.toFixed(1)}°`;
+  if (f.unit === 'pressure') { const u = fieldUnit(f); return `${+(value / u.mm).toFixed(2)} ${u.label}`; }
   return `${+value.toFixed(2)} ${f.unit}`.trim();
 }

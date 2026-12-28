@@ -79,6 +79,9 @@ export function fitText(s, size, width, bold = false) {
   return `${parts.slice(0, lo).join('')}…`;
 }
 
+/** Font size at which a line fits `width`, but never under 60% of `size`. */
+export const sizeToFit = (s, size, width, bold = false) => size * Math.max(0.6, Math.min(1, width / (textWidth(s, size, bold) || 1)));
+
 /* Chinese and Japanese may break after any letter, but not before a closing mark. */
 const HAN = '\\u3005-\\u3007\\u3040-\\u30ff\\u3400-\\u9fff\\uf900-\\ufaff\\uff00-\\uffef';
 const WORDS = new RegExp(`(\\s*)([${HAN}][\\u3001\\u3002\\u300d\\u300f\\u30fc\\uff01\\uff09\\uff0c\\uff0e\\uff1a\\uff1b\\uff1f]*|[^\\s${HAN}]+)`, 'gu');

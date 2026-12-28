@@ -2,7 +2,7 @@ title: How accurate the patterns are
 nav: Accuracy and checks
 group: Good to know
 order: 20
-lead: The geometry is exact. Your metal, tools and hands add the rest, so cut one test piece before a batch.
+lead: The geometry is exact, except for a few shapes listed below. Your metal, tools and hands add the rest, so cut one test piece before a batch.
 
 <h2>What the app works out</h2>
 <ul>
@@ -10,6 +10,9 @@ lead: The geometry is exact. Your metal, tools and hands add the rest, so cut on
   <li>Round ends are cut to the full circumference unless you choose straight facets.</li>
   <li>Thickness is allowed for once you say whether your sizes are inside, mid-metal or outside.</li>
 </ul>
+
+<h2>Patterns that are approximate</h2>
+<p>Some shapes curve two ways and cannot be laid flat exactly. These are pressed petals of dished ends, knuckles, and screw flights. The app marks them as approximate. Make one as a trial and leave metal to trim.</p>
 
 <h2>What it cannot know</h2>
 <ul>
@@ -19,6 +22,19 @@ lead: The geometry is exact. Your metal, tools and hands add the rest, so cut on
   <li><b>Weld shrinkage,</b> which adds up over the joints of a miter bend.</li>
   <li><b>Offcuts.</b> The weight shown is the parts, not the sheet you buy. The <a href="../plate-list/">plate list</a> counts whole sheets.</li>
 </ul>
+
+<h2>What to allow for yourself</h2>
+<p>The flat pattern leaves these to you. When one applies, the app says so in the words below, with the sizes for your part.</p>
+<table>
+  <tr><th>Where</th><th>What the app says</th><th>What to do</th></tr>
+  <tr><td>Pieces that meet at an angle: miter and tapered bends, dome rings, Y-piece legs, flat-oval elbows</td><td>“Bevel the edges where the pieces meet. Cut square, the plates overlap by up to 4.0 mm on one face there.”</td><td>Bevel or grind that edge. The pattern is cut to the middle of the metal. The note shows when the overlap is over 1 mm</td></tr>
+  <tr><td>Laps that fold at a corner, locks and flanges</td><td>“Strips for laps, locks and flanges are added at the width you entered. Where one folds, allow for the metal its bend uses.”</td><td>Fold a test strip, then type a width that <a href="../joints/#laps-and-locks-at-a-corner">includes the fold</a></td></tr>
+  <tr><td>A weld gap at a square corner</td><td>“Held to the inside size, a weld gap of 3 mm at a square corner opens to about 2.1 mm.”</td><td>Type about <a href="../joints/#weld-gaps-at-a-square-corner">1.4 times the gap you want</a></td></tr>
+  <tr><td>Pressed petals and screw flights</td><td>“This surface cannot be flattened exactly. Make one as a trial before you cut the rest.”</td><td>Form one, measure it, and correct the trim</td></tr>
+  <tr><td>Bends</td><td>“Bends are worked out with K 0.44. Confirm it with a test bend in your own metal.”</td><td><a href="../metal/#bends">Make a test bend</a> and type your own K-factor</td></tr>
+</table>
+<p>The first four show on the part screen and in the report. The advice about K is only in the report and, in a shorter form, on the pattern sheet. The pattern sheet repeats the bevel, strip and weld gap notes in full, and marks petals and screw flights as approximate.</p>
+<p><b>DXF cut files do not carry these notes.</b> If you send a cut file to someone else, send the pattern sheet with it, and read that sheet before you cut or fit.</p>
 
 <h2>Check before you cut</h2>
 <ol>

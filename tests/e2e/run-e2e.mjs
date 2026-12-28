@@ -570,6 +570,35 @@ check("a backup's shop tables are used only after a yes", asked && (await page.i
 await press('shop.reset');
 await settle();
 
+// --- the shop's own duct thicknesses ---------------------------------------
+await open('shapes');
+await page.click('.tile[data-value="duct-halves"]');
+await page.click('.tabs [data-value="metal"]');
+const offered = () => page.locator('.fields .note').allInnerTexts();
+const before = (await offered()).length;
+await open('shop');
+await press('shop.add', 'ducts');
+await settle();
+for (const [key, value] of [['size', '750'], ['pressure', '500'], ['thickness', '0.7']]) {
+  await page.fill(`[data-shop="ducts.0.${key}"]`, value);
+  await page.press(`[data-shop="ducts.0.${key}"]`, 'Tab');
+  await settle();
+}
+await open('part');
+await page.click('.tabs [data-value="metal"]');
+const row = await offered();
+await page.click('text=Use 0.7 mm');
+const used = (await stored()).params.thickness;
+await page.click('.fields [data-value="ductPressure"]');
+await page.keyboard.type('900');
+await page.keyboard.press('Enter');
+await settle();
+check('the Metal tab offers the thickness from the shop\'s own duct table', before === 0 && /750 mm and 500 Pa/.test(row[0]) && used === 0.7, row[0]);
+check('and says so when no row covers the pressure', /No row covers/.test((await offered())[0]), (await offered())[0]);
+await open('shop');
+await press('shop.reset');
+await settle();
+
 // --- every shape, on a phone, to a first pattern --------------------------
 /** Share the work between browsers with their own storage, which run at the same time. */
 async function together(jobs, viewport, run) {

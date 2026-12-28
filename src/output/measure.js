@@ -10,9 +10,11 @@
  * @module output/measure
  */
 
-import { PDF, fitText } from '../export/pdf.js';
+import { PDF, fitText, sizeToFit, textWidth, wrapText } from '../export/pdf.js';
 import { formatter } from '../core/units.js';
 import { formatArea, formatThickness, groupKey, materialName } from './bom.js';
+import { language } from '../i18n/index.js';
+import { tr } from './tr.js';
 
 /**
  * @param {{mark:string, name:string, qty:number, result:Record<string, any>}[]} parts evaluated parts
@@ -47,6 +49,9 @@ const COLS = [
   { k: 'Bill each', w: 28, end: true }, { k: 'Bill total', w: 30, end: true }, { k: 'Metal used', w: 30, end: true },
 ];
 
+/** Word order around "to" differs between languages, so the two ends are looked up apart. */
+const sizeText = (s) => (language() === 'en' ? s : s.split(' to ').map(tr).join(' – '));
+
 /** A flat cone, such as a tank roof, takes far more metal than the rule measures. */
 export const flatLine = (m) => {
   const tags = m.groups.flatMap((g) => g.rows.filter((r) => r.measured && r.metal > 1.25 * r.billed).map((r) => r.mark));
@@ -56,46 +61,48 @@ export const flatLine = (m) => {
 export function measurePDF(m, about = {}) {
   if (!m.groups.length) throw new Error('There is nothing to measure. Check the sizes.');
   const f = formatter(about.units), unit = f.units.length;
-  const pdf = new PDF(`${about.title || 'Job'} measurement sheet`);
+  const pdf = new PDF(tr(`Measurement sheet: ${about.title || 'Job'}`));
   const W = 297, H = 210, M = 14;
   let pg, y;
   const page = () => {
     pg = pdf.addPage(W, H);
     y = H - M - 6;
-    pg.text(M, y, fitText(`Measurement sheet: ${about.title || 'Job'}`, 6, W - 2 * M - 40, true), 6, { bold: true });
+    pg.text(M, y, fitText(tr(`Measurement sheet: ${about.title || 'Job'}`), 6, W - 2 * M - 40, true), 6, { bold: true });
     pg.text(W - M, y, about.date || '', 3.2, { align: 'end' });
-    if (about.footer) pg.text(M, 7, fitText(about.footer, 2.2, W - 2 * M), 2.2, { color: '#606060' });
+    if (about.footer) pg.text(M, 7, fitText(tr(about.footer), 2.2, W - 2 * M), 2.2, { color: '#606060' });
     y -= 9;
   };
   const cells = (vals, bold) => {
     let x = M;
     COLS.forEach((c, i) => {
-      pg.text(c.end ? x + c.w - 2 : x + 1, y, fitText(vals[i] ?? '', 3.3, c.w - 3, bold), 3.3, { bold, align: c.end ? 'end' : 'start' });
+      const fs = bold ? sizeToFit(vals[i] ?? '', 3.3, c.w - 3, bold) : 3.3;
+      pg.text(c.end ? x + c.w - 2 : x + 1, y, fitText(vals[i] ?? '', fs, c.w - 3 + 1e-6, bold), fs, { bold, align: c.end ? 'end' : 'start' });
       x += c.w;
     });
   };
   const rule = (width) => { pg.line([M, y - 2.1], [W - M, y - 2.1], { width }); y -= 6.2; };
-  const head = () => { cells(COLS.map((c) => c.k), true); rule(0.3); };
+  const head = () => { cells(COLS.map((c) => tr(c.k)), true); rule(0.3); };
   page();
-  pg.text(M, y, RULE, 3.2); y -= 8;
+  for (const l of wrapText(tr(RULE), 3.2, W - 2 * M)) { pg.text(M, y, l, 3.2); y -= 4.4; }
+  y -= 3.6;
   for (const g of m.groups) {
     if (y - 28 < M) page();
-    pg.text(M, y, `${g.material}, ${formatThickness(g.thickness, unit)}`, 4.4, { bold: true }); y -= 7;
+    pg.text(M, y, `${tr(g.material)}, ${formatThickness(g.thickness, unit)}`, 4.4, { bold: true }); y -= 7;
     head();
     for (const r of g.rows) {
       if (y - 6 < M) { page(); head(); }
-      cells([r.mark, r.name, r.size ? r.size(f.len) : '', r.measured ? f.len(r.length) : '', String(r.qty), r.measured ? formatArea(r.billed, unit) : 'not measured', r.measured ? formatArea(r.billed * r.qty, unit) : '', formatArea(r.metal * r.qty, unit)]);
+      cells([r.mark, tr(r.name), r.size ? sizeText(r.size(f.len)) : '', r.measured ? f.len(r.length) : '', String(r.qty), r.measured ? formatArea(r.billed, unit) : tr('not measured'), r.measured ? formatArea(r.billed * r.qty, unit) : '', formatArea(r.metal * r.qty, unit)]);
       rule(0.08);
     }
-    cells(['Total', '', '', '', String(g.qty), '', formatArea(g.billed, unit), formatArea(g.metal, unit)], true);
+    cells([tr('Total'), '', '', '', String(g.qty), '', formatArea(g.billed, unit), formatArea(g.metal, unit)], true);
     y -= 11;
   }
-  if (y - 30 < M) page();
-  if (m.groups.length > 1) { cells(['Whole job', '', '', '', String(m.qty), '', formatArea(m.billed, unit), formatArea(m.metal, unit)], true); y -= 9; }
-  for (const note of [unmeasuredLine(m), flatLine(m)]) if (note) { pg.text(M, y, fitText(note, 3.4, W - 2 * M, true), 3.4, { bold: true }); y -= 6; }
+  if (y - 34 < M) page();
+  if (m.groups.length > 1) { cells([tr('Whole job'), '', '', '', String(m.qty), '', formatArea(m.billed, unit), formatArea(m.metal, unit)], true); y -= 9; }
+  for (const note of [unmeasuredLine(m), flatLine(m)]) if (note) { for (const l of wrapText(tr(note), 3.4, W - 2 * M - 6)) { pg.text(M, y, l, 3.4, { bold: true }); y -= 5; } y -= 1; }
   for (const [i, k] of ['Measured by', 'Checked by', 'Date'].entries()) {
-    const x = M + i * 95;
-    pg.text(x, y - 6, k, 3.4); pg.line([x + 24, y - 6.6], [x + 78, y - 6.6], { width: 0.15 });
+    const x = M + i * 95, name = tr(k);
+    pg.text(x, y - 6, name, 3.4); pg.line([x + Math.max(24, textWidth(name, 3.4) + 3), y - 6.6], [x + 78, y - 6.6], { width: 0.15 });
   }
   return pdf;
 }

@@ -156,6 +156,7 @@ function fieldHTML(f, i) {
   const p = saved.params;
   switch (f.type) {
     case 'number': return `<button class="field" data-do="part.edit" data-value="${f.key}"><small>${f.label}</small><b class="num">${esc(textOf(f, holder(f)))}</b></button>`;
+    case 'note': return `<p class="note">${esc(f.text)}</p>`;
     case 'heading': return `<h2>${f.text}</h2>`;
     case 'choice': return buttons(f.options.map(([v, n]) => `<button data-do="part.choose" data-field="${i}" data-value="${esc(v)}" ${pressed(same(valueOf(f, p), v))}>${n}</button>`), f.columns);
     case 'actions': return buttons(f.items.map(([n], j) => `<button data-do="part.act" data-field="${i}" data-value="${j}">${n}</button>`));

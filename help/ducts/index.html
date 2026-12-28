@@ -3,8 +3,8 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Ducts, elbows and offsets · PlateCraft help</title>
-<meta name="description" content="Rectangular duct with flat walls: straight lengths, two kinds of elbow, and offsets round an obstacle.">
+<title>Ducts, elbows and branches · PlateCraft help</title>
+<meta name="description" content="Rectangular duct with flat walls: straight lengths, elbows, offsets, branches and taps.">
 <link rel="icon" href="../../assets/icons/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../help.css">
 <script src="../help.js"></script>
@@ -15,8 +15,8 @@
 <div class="frame">
 <details class="menu" open><summary>Contents and search</summary><div class="menu-in">
 <div class="find"><label for="q">Search the help</label><input id="q" type="search" autocomplete="off" placeholder="Kerf, seam, cone…"><div id="hits" role="status"></div></div>
-<nav aria-label="Help pages"><h2>Getting started</h2><ul><li><a href="../">Start here</a></li><li><a href="../first-part/">Your first part</a></li></ul><h2>Making a part</h2><ul><li><a href="../shapes/">Find a shape</a></li><li><a href="../sizes/">Sizes and position</a></li><li><a href="../metal/">Metal and seams</a></li><li><a href="../joints/">Joints and allowances</a></li></ul><h2>Onto the metal</h2><ul><li><a href="../jobs/">Jobs</a></li><li><a href="../marking-out/">Marking out</a></li><li><a href="../cut-files/">Cut files</a></li><li><a href="../printing/">Full-size printing</a></li><li><a href="../plate-list/">Plate list and sheets</a></li></ul><h2>Shapes in detail</h2><ul><li><a href="../rolled/">Cylinders and cones</a></li><li><a href="../transitions/">Transitions</a></li><li><a href="../miter-bends/">Miter bends</a></li><li><a href="../ducts/" aria-current="page">Ducts and elbows</a></li><li><a href="../hoppers/">Hoppers</a></li><li><a href="../branches/">Pipe branches</a></li><li><a href="../folded/">Profiles and trays</a></li></ul><h2>Good to know</h2><ul><li><a href="../shop-tables/">Shop tables</a></li><li><a href="../units/">Units and looks</a></li><li><a href="../accuracy/">Accuracy and checks</a></li><li><a href="../offline/">Install and offline</a></li><li><a href="../problems/">Problems and fixes</a></li><li><a href="../words/">Words</a></li></ul></nav></div></details>
-<main id="main"><h1>Ducts, elbows and offsets</h1><p class="lead">Rectangular duct with flat walls: straight lengths, two kinds of elbow, and offsets round an obstacle.</p>
+<nav aria-label="Help pages"><h2>Getting started</h2><ul><li><a href="../">Start here</a></li><li><a href="../first-part/">Your first part</a></li></ul><h2>Making a part</h2><ul><li><a href="../shapes/">Find a shape</a></li><li><a href="../sizes/">Sizes and position</a></li><li><a href="../metal/">Metal and seams</a></li><li><a href="../joints/">Joints and allowances</a></li></ul><h2>Onto the metal</h2><ul><li><a href="../jobs/">Jobs</a></li><li><a href="../marking-out/">Marking out</a></li><li><a href="../cut-files/">Cut files</a></li><li><a href="../printing/">Full-size printing</a></li><li><a href="../plate-list/">Plate list and sheets</a></li></ul><h2>Shapes in detail</h2><ul><li><a href="../rolled/">Cylinders and cones</a></li><li><a href="../tanks/">Tanks and silos</a></li><li><a href="../transitions/">Transitions</a></li><li><a href="../miter-bends/">Miter bends</a></li><li><a href="../ducts/" aria-current="page">Ducts and elbows</a></li><li><a href="../oval/">Flat oval</a></li><li><a href="../hoods/">Hoods and boxes</a></li><li><a href="../hoppers/">Hoppers</a></li><li><a href="../branches/">Pipe branches</a></li><li><a href="../junctions/">Y-pieces and joints</a></li><li><a href="../folded/">Profiles and trays</a></li><li><a href="../roofing/">Roof flashings</a></li><li><a href="../cladding/">Cladding</a></li><li><a href="../plates/">Flanges and plates</a></li></ul><h2>Good to know</h2><ul><li><a href="../shop-tables/">Shop tables</a></li><li><a href="../design-checks/">Design checks</a></li><li><a href="../units/">Units and language</a></li><li><a href="../accuracy/">Accuracy and checks</a></li><li><a href="../offline/">Install and offline</a></li><li><a href="../problems/">Problems and fixes</a></li><li><a href="../words/">Words</a></li></ul></nav></div></details>
+<main id="main"><h1>Ducts, elbows and branches</h1><p class="lead">Rectangular duct with flat walls: straight lengths, elbows, offsets, branches and taps.</p>
 <figure class="shot"><picture><source media="(max-width: 699px)" srcset="../img/elbow-phone.webp" width="390" height="780"><img src="../img/elbow-wide.webp" width="1280" height="760" alt="A radius elbow in rectangular duct with its sizes marked" loading="lazy"></picture><figcaption>A radius elbow. Width is measured from throat to heel.</figcaption></figure>
 
 <h2 id="straight-duct">Straight duct</h2>
@@ -33,14 +33,31 @@
 <p>Use it where there is no room for a radius. The heel can be square or rounded.</p>
 <p>Air does not follow a square corner well, so turning vanes are included unless you switch them off. The <b>Vanes</b> tab sets their radius and largest spacing. Check them against the duct standard your job calls for.</p>
 
+<h2 id="reducing-elbow">Reducing elbow</h2>
+<p>It turns and changes width in one fitting. The throat is a true arc. The outlet can also be wider than the inlet. The depth is the same at both ends.</p>
+
 <h2 id="offset">Offset</h2>
 <ul>
   <li><b>Flat walls</b> makes an angled offset, and can shift in two directions at once.</li>
   <li><b>S-curve</b> makes a smooth one that shifts in one direction.</li>
   <li><b>Mitred, full size</b> keeps the full opening through the sloping part. <b>Square, simpler</b> has easier joints but narrows it.</li>
 </ul>
-<div class="turn"><a href="../miter-bends/"><small>Back</small>Miter bends</a><a class="next" href="../hoppers/"><small>Next</small>Hoppers</a></div>
-</main><aside class="toc"><p>On this page</p><ul><li><a href="#straight-duct">Straight duct</a></li><li><a href="#radius-elbow">Radius elbow</a></li><li><a href="#square-throat-elbow">Square-throat elbow</a></li><li><a href="#offset">Offset</a></li></ul></aside>
+
+<h2 id="tee-and-y-branch">Tee and Y-branch</h2>
+<p>One main opening splits into a left and a right leg. On the <b>Legs</b> tab, each leg has its own width, angle and throat radius. Set a leg to turn by 0° for a straight main with one side leg. All three openings have the same depth.</p>
+
+<p>To close a duct or build an air box, see <a href="../hoods/">hoods, plenum boxes and end caps</a>.</p>
+
+<h2 id="duct-tap">Duct tap</h2>
+<figure class="shot"><picture><source media="(max-width: 699px)" srcset="../img/tap-phone.webp" width="390" height="780"><img src="../img/tap-wide.webp" width="1280" height="760" alt="A duct tap with a 45 degree shoe on one side" loading="lazy"></picture><figcaption>A tap with a 45° shoe.</figcaption></figure>
+<p>A tap joins a branch to the side of a flat duct. It can be straight, round, conical, or have a 45° shoe to guide the air.</p>
+<ul>
+  <li>Put the shoe on the side the air comes from.</li>
+  <li>To turn an edge out against the duct, set <b>At the duct</b> to a flange on the <a href="../joints/">Joints tab</a>.</li>
+  <li>Mark each piece on the face named on it.</li>
+</ul>
+<div class="turn"><a href="../miter-bends/"><small>Back</small>Miter bends</a><a class="next" href="../oval/"><small>Next</small>Flat oval</a></div>
+</main><aside class="toc"><p>On this page</p><ul><li><a href="#straight-duct">Straight duct</a></li><li><a href="#radius-elbow">Radius elbow</a></li><li><a href="#square-throat-elbow">Square-throat elbow</a></li><li><a href="#reducing-elbow">Reducing elbow</a></li><li><a href="#offset">Offset</a></li><li><a href="#tee-and-y-branch">Tee and Y-branch</a></li><li><a href="#duct-tap">Duct tap</a></li></ul></aside>
 </div>
 </body>
 </html>

@@ -11,8 +11,9 @@
 import { blankOf, place } from './nest.js';
 import { flattenRing } from './flat.js';
 import { flatWeight, ringLength } from '../core/flat.js';
-import { PDF, fitText, textWidth } from '../export/pdf.js';
+import { PDF, fitText, textWidth, sizeToFit, wrapText } from '../export/pdf.js';
 import { formatLength, formatWeight, isImperial } from '../core/units.js';
+import { tr } from './tr.js';
 
 export const materialName = (p) => p.material || (p.density ? `${p.density} kg/m³` : 'Not stated');
 /** Parts that can come off the same sheet share a key. */
@@ -172,70 +173,72 @@ const COLS = [
 /** Printable BOM with a picture of every nested sheet. */
 export function bomPDF(bom, nests = {}, cost = null, about = {}) {
   const unit = about.unit || 'mm', wu = about.weightUnit || 'kg';
-  const pdf = new PDF(`${about.title || 'Job'} plate BOM`);
+  const pdf = new PDF(tr(`Plate BOM: ${about.title || 'Job'}`));
   const W = 297, H = 210, M = 14;
   let pg, y;
   const page = () => {
     pg = pdf.addPage(W, H);
     y = H - M - 6;
-    pg.text(M, y, fitText(`Plate BOM: ${about.title || 'Job'}`, 6, W - 2 * M - 40, true), 6, { bold: true });
+    pg.text(M, y, fitText(tr(`Plate BOM: ${about.title || 'Job'}`), 6, W - 2 * M - 40, true), 6, { bold: true });
     pg.text(W - M, y, about.date || '', 3.2, { align: 'end' });
-    if (about.footer) pg.text(M, 7, fitText(about.footer, 2.2, W - 2 * M), 2.2, { color: '#606060' });
+    if (about.footer) pg.text(M, 7, fitText(tr(about.footer), 2.2, W - 2 * M), 2.2, { color: '#606060' });
     y -= 9;
   };
   const room = (h) => { if (y - h < M) page(); };
+  const lines = (s, size, bold = false) => {
+    for (const l of wrapText(s, size, W - 2 * M - 2)) { room(6); pg.text(M + 1, y, l, size, { bold }); y -= 5.5; }
+  };
   const cells = (vals, bold) => {
     let x = M;
     COLS.forEach((c, i) => {
-      const s = fitText(vals[i] ?? '', 3.3, c.w - 3, bold);
-      pg.text(c.end ? x + c.w - 2 : x + 1, y, s, 3.3, { bold, align: c.end ? 'end' : 'start' });
+      const fs = bold ? sizeToFit(vals[i] ?? '', 3.3, c.w - 3, bold) : 3.3, s = fitText(vals[i] ?? '', fs, c.w - 3 + 1e-6, bold);
+      pg.text(c.end ? x + c.w - 2 : x + 1, y, s, fs, { bold, align: c.end ? 'end' : 'start' });
       x += c.w;
     });
   };
-  const head = () => { cells(COLS.map((c) => c.k), true); pg.line([M, y - 2], [W - M, y - 2], { width: 0.3 }); y -= 6.5; };
+  const head = () => { cells(COLS.map((c) => tr(c.k)), true); pg.line([M, y - 2], [W - M, y - 2], { width: 0.3 }); y -= 6.5; };
   page();
   for (const g of bom.groups) {
     room(28);
-    pg.text(M, y, `${g.material}, ${formatThickness(g.thickness, unit)}`, 4.4, { bold: true });
+    pg.text(M, y, `${tr(g.material)}, ${formatThickness(g.thickness, unit)}`, 4.4, { bold: true });
     y -= 7;
     head();
     for (const r of g.rows) {
       if (y - 6 < M) { page(); head(); }
       const extra = note(r);
-      cells([r.tag, `${r.name}${extra ? ` (${extra})` : ''}`, String(r.qty), size(r.l, r.w, unit), formatArea(r.area, unit), formatWeight(r.weight, wu, 2), formatWeight(r.weightAll, wu, 2)]);
+      cells([r.tag, `${tr(r.name)}${extra ? ` (${tr(extra)})` : ''}`, String(r.qty), size(r.l, r.w, unit), formatArea(r.area, unit), formatWeight(r.weight, wu, 2), formatWeight(r.weightAll, wu, 2)]);
       pg.rect(M + 256, y - 0.8, 3.6, 3.6, { width: 0.2 });
       pg.line([M, y - 2.2], [W - M, y - 2.2], { width: 0.08, color: '#909090' });
       y -= 6;
     }
     room(14);
-    pg.text(M + 1, y, `${g.qty} piece${g.qty === 1 ? '' : 's'}   ${formatArea(g.area, unit)}   ${formatWeight(g.weight, wu, 2)}`, 3.6, { bold: true });
+    pg.text(M + 1, y, tr(`${g.qty} piece${g.qty === 1 ? '' : 's'}   ${formatArea(g.area, unit)}   ${formatWeight(g.weight, wu, 2)}`), 3.6, { bold: true });
     y -= 5.5;
     const n = nests[g.key];
     if (n) {
-      pg.text(M + 1, y, `Metal to order: ${sheetLine(n, unit)}`, 3.6);
-      y -= 5.5;
-      for (const s of tooBigLine(n, unit)) { room(6); pg.text(M + 1, y, s, 3.6, { bold: true }); y -= 5.5; }
+      lines(`${tr('Metal to order')}: ${tr(sheetLine(n, unit))}`, 3.6);
+      for (const s of tooBigLine(n, unit)) lines(tr(s), 3.6, true);
     }
     y -= 4;
   }
-  if (templateLine(bom)) { room(8); pg.text(M, y, fitText(templateLine(bom), 3.6, W - 2 * M), 3.6); y -= 8; }
-  if (bom.groups.length > 1) { room(8); pg.text(M, y, `Whole job: ${bom.qty} pieces, ${formatArea(bom.area, unit)}, ${formatWeight(bom.weight, wu, 2)}`, 4, { bold: true }); y -= 9; }
+  if (templateLine(bom)) { lines(tr(templateLine(bom)), 3.6); y -= 2.5; }
+  if (bom.groups.length > 1) { room(8); pg.text(M, y, tr(`Whole job: ${bom.qty} pieces, ${formatArea(bom.area, unit)}, ${formatWeight(bom.weight, wu, 2)}`), 4, { bold: true }); y -= 9; }
   if (cost) {
     const gaps = costGaps(cost);
-    const lines = [...cost.material.map((m) => [`${m.material}, ${m.thickness} mm: ${formatWeight(m.kg, wu)}`, m.cost]), ['Cutting', cost.cutting], ['Labour', cost.labour], ['Margin', cost.margin]].filter((l) => l[1]);
-    room(12 + (lines.length + gaps.length) * 5.5);
-    pg.text(M, y, 'Cost', 4.4, { bold: true }); y -= 6.5;
-    for (const [k, v] of lines) { pg.text(M + 1, y, k, 3.6); pg.text(M + 150, y, formatMoney(v, about.currency), 3.6, { align: 'end' }); y -= 5.5; }
+    const costs = [...cost.material.map((m) => [`${tr(m.material)}, ${m.thickness} mm: ${formatWeight(m.kg, wu)}`, m.cost]), [tr('Cutting'), cost.cutting], [tr('Labour'), cost.labour], [tr('Margin'), cost.margin]].filter((l) => l[1]);
+    room(12 + (costs.length + gaps.length) * 5.5);
+    pg.text(M, y, tr('Cost'), 4.4, { bold: true }); y -= 6.5;
+    for (const [k, v] of costs) { pg.text(M + 1, y, k, 3.6); pg.text(M + 150, y, formatMoney(v, about.currency), 3.6, { align: 'end' }); y -= 5.5; }
     pg.line([M, y + 3.6], [M + 150, y + 3.6], { width: 0.2 });
-    pg.text(M + 1, y, 'Total', 3.8, { bold: true }); pg.text(M + 150, y, formatMoney(cost.total, about.currency), 3.8, { bold: true, align: 'end' });
+    pg.text(M + 1, y, tr('Total'), 3.8, { bold: true }); pg.text(M + 150, y, formatMoney(cost.total, about.currency), 3.8, { bold: true, align: 'end' });
     y -= 5.5;
-    for (const t of gaps) { pg.text(M + 1, y, fitText(t, 3.4, W - 2 * M, true), 3.4, { bold: true }); y -= 5; }
+    for (const t of gaps) lines(tr(t), 3.4, true);
   }
   for (const g of bom.groups) {
     const n = nests[g.key];
     n?.sheets.forEach((s, i) => {
       page();
-      pg.text(M, y, `${g.material}, ${formatThickness(g.thickness, unit)}: ${s.offcut ? `offcut ${s.offcut}` : `sheet ${i + 1 - n.sheets.length + n.count} of ${n.count}`}, ${size(s.length, s.width, unit)}, ${((s.area / (s.length * s.width)) * 100).toFixed(0)}% used`, 4, { bold: true });
+      pg.text(M, y, `${tr(g.material)}, ${formatThickness(g.thickness, unit)}   ${tr(s.offcut ? `Offcut ${s.offcut}` : `Sheet ${i + 1 - n.sheets.length + n.count} of ${n.count}`)}   ${size(s.length, s.width, unit)}   ${tr(`${((s.area / (s.length * s.width)) * 100).toFixed(0)}% used`)}`, 4, { bold: true });
       y -= 5;
       drawSheet(pg, s, M, M, W - 2 * M, y - M);
     });
@@ -255,7 +258,7 @@ export function drawSheet(pg, s, x, y, w, h) {
     pg.poly(flattenRing(q.outline).map(X), { width: 0.2, closed: true, fill: '#e8eef2' });
     for (const r of q.holes) pg.poly(flattenRing(r).map(X), { width: 0.2, closed: true, fill: '#ffffff' });
     const c = flattenRing(q.outline).reduce((a, v, _, all) => [a[0] + v[0] / all.length, a[1] + v[1] / all.length], [0, 0]);
-    const t = `${p.tag}${p.flipped ? ' (other hand)' : ''}`;
+    const t = `${p.tag}${p.flipped ? ` (${tr('other hand')})` : ''}`;
     const fs = Math.min(3.4, (Math.sqrt(p.part.area) * k * 0.6) / Math.max(1, textWidth(t, 1)));
     if (fs > 1) pg.text(...X(c), t, fs, { align: 'middle' });
   }

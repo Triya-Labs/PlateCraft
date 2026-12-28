@@ -7,18 +7,21 @@
 
 import { GAUGE_SYSTEMS, defaultShop } from '../core/shop.js';
 import { JOINT_TYPES } from '../core/joints.js';
-import { readLength, readNumber, entryUnit } from '../core/units.js';
+import { readLength, readNumber, entryUnit, isImperial } from '../core/units.js';
 import { $, esc, icon, toast } from './dom.js';
-import { saved, len } from './store.js';
+import { saved, len, fieldUnit } from './store.js';
 import { shopTables, saveShop } from './shop.js';
 
 const FAMILIES = [['seam', 'Seams'], ['joint', 'Joints between pieces'], ['corner', 'Welded corners'], ['end', 'Open ends']];
 
+const PRESSURE = { unit: 'pressure' }, THICK = { unit: 'thick' };
+const blank = (v, shown) => (v ? shown : '');
+const options = (list, now) => list.map(([v, n]) => `<option value="${esc(v)}" ${v === now ? 'selected' : ''}>${esc(n)}</option>`).join('');
 const text = (path, value, label, o = {}) => `<label class="cell ${o.wide ? 'wide' : ''}"><span>${label}</span><input data-shop="${path}" value="${esc(value)}" ${o.number ? 'inputmode="decimal"' : ''} autocomplete="off" maxlength="60"></label>`;
 const drop = (table, i, name) => `<button class="more" data-do="shop.remove" data-value="${table}.${i}" aria-label="Remove ${esc(name)}">Remove</button>`;
 
 export function render(main) {
-  const { materials, sheets, joints } = shopTables();
+  const { materials, sheets, joints, ducts } = shopTables();
   const unit = entryUnit(saved.length).label;
   main.innerHTML = `<div class="page"><header class="bar plain"><a class="icon" href="#settings" aria-label="Back to settings">${icon('back')}</a><h1>Shop tables</h1></header>
   <div class="wrap narrow shoptables">
@@ -37,6 +40,14 @@ export function render(main) {
     const box = (k) => text(`joints.${family}.${t.id}.${k}`, now[k] ? len(now[k], 1) : '', `${t[k]}, ${unit}`, { number: true });
     return `<div class="tablerow"><b>${t.name}</b>${box('size')}${t.size2 ? box('size2') : ''}</div>`;
   }).join('')}`).join('')}
+    <h2>Duct thickness</h2>
+    <p class="note">Your own rows, from the standard your ducts follow. The Metal tab then offers the thickness for the part's size and pressure. Use a minus sign for suction. A row works once all its boxes are filled.</p>
+    ${ducts.map((r, i) => `<div class="tablerow ductrow">
+      <label class="cell"><span>Duct</span><select data-shop="ducts.${i}.shape">${options([['rect', 'Rectangular'], ['round', 'Round']], r.shape)}</select></label>
+      <label class="cell"><span>Metal</span><select data-shop="ducts.${i}.material">${options([['', 'Any metal'], ...materials.map((m) => [m.name, m.name]), ...(r.material && !materials.some((m) => m.name === r.material) ? [[r.material, r.material]] : [])], r.material)}</select></label>
+      ${text(`ducts.${i}.size`, blank(r.size, len(r.size, 1)), `Longest side or diameter up to, ${unit}`, { number: true })}${text(`ducts.${i}.pressure`, blank(r.pressure, +(r.pressure / fieldUnit(PRESSURE).mm).toFixed(2)), `Pressure up to, ${fieldUnit(PRESSURE).label}`, { number: true })}
+      ${text(`ducts.${i}.thickness`, blank(r.thickness, +(r.thickness / fieldUnit(THICK).mm).toFixed(4)), `Thickness, ${fieldUnit(THICK).label}`, { number: true })}${drop('ducts', i, `duct row ${i + 1}`)}</div>`).join('')}
+    <button class="btn" data-do="shop.add" data-value="ducts">Add a duct row</button>
     <h2>Start again</h2><button class="btn" data-do="shop.reset">Put back the starting tables</button>
   </div></div>`;
   main.querySelectorAll('[data-shop]').forEach((el) => el.addEventListener('change', () => edit(el)));
@@ -67,6 +78,18 @@ function edit(el) {
     // A joint with two sizes is only usual once both are known.
     (shop.joints[family] ||= {})[type] = entry;
     if (!entry.size) delete shop.joints[family][type];
+  } else if (path[0] === 'ducts') {
+    const [, i, key] = path, row = shop.ducts[i];
+    if (key === 'shape' || key === 'material') row[key] = el.value;
+    else if (key === 'pressure') {
+      const { value, problem } = readNumber(typed), pa = value * fieldUnit(PRESSURE).mm;
+      if (problem || !pa || Math.abs(pa) > 1e6) { refuse(problem || 'Type a pressure above 0, or below 0 for suction'); return; }
+      row.pressure = pa;
+    } else {
+      const { mm, problem } = readLength(typed, key === 'thickness' && !isImperial(saved.length) ? 'mm' : saved.length);
+      if (problem || mm <= 0 || mm > (key === 'thickness' ? 200 : 1e5)) { refuse(problem || 'Type a size above 0'); return; }
+      row[key] = mm;
+    }
   } else {
     const [table, i, key] = path;
     const row = shop[table][i];
@@ -96,15 +119,18 @@ export const actions = {
     const id = `own${Date.now().toString(36)}`;
     let n = 1;
     while (shop.materials.some((m) => m.name === `New metal ${n}`)) n++;
-    shop[table].push(table === 'materials' ? { id, name: `New metal ${n}`, density: 7850, gauge: '' } : { id, name: '2500 × 1250 mm', length: 2500, width: 1250 });
+    // The next row starts from the last one, since tables go up in steps.
+    // Its thickness stays blank: the app has no standard to suggest one from.
+    if (table === 'ducts') shop.ducts.push({ ...(shop.ducts.at(-1) || { shape: 'rect', material: '', size: 0, pressure: 0 }), id, thickness: 0 });
+    else shop[table].push(table === 'materials' ? { id, name: `New metal ${n}`, density: 7850, gauge: '' } : { id, name: '2500 × 1250 mm', length: 2500, width: 1250 });
     store(shop).then(() => $(`[data-shop^="${table}.${shop[table].length - 1}."]`)?.focus());
   },
   remove(path) {
     const [table, i] = path.split('.');
     const before = shopTables(), shop = structuredClone(before);
-    if (shop[table].length === 1) { toast('Keep at least one in the list'); return; }
+    if (shop[table].length === 1 && table !== 'ducts') { toast('Keep at least one in the list'); return; }
     const [gone] = shop[table].splice(Number(i), 1);
-    store(shop, `${gone.name} removed`, before);
+    store(shop, `${gone.name || 'Duct row'} removed`, before);
   },
   reset() { store(defaultShop(), 'The starting tables are back', shopTables()); },
 };

@@ -68,7 +68,7 @@ test('coordinates start at the lower left corner and reach every corner once', (
   }
   const rows = coordinates(flange);
   assert.deepEqual(rows.map((x) => [x.label, x.x, x.y]), [['c1', 0, 0], ['c2', 300, 0], ['c3', 300, 200], ['c4', 0, 200], ['f1', 100, 0], ['f2', 100, 200]]);
-  assert.deepEqual(foldRows(flange, rows).map((x) => [x.where, x.length, x.angle]), [['f1 to f2', 200, 90]]);
+  assert.deepEqual(foldRows(flange, rows).map((x) => [x.where, x.length, x.angle]), [['f1 – f2', 200, 90]]);
 });
 
 test('the sheet states steps, curves, folds and a check, in the chosen unit', () => {

@@ -487,8 +487,10 @@ test('every ready-made example goes from its definition to a drawing, a DXF and 
     for (const [tab] of part.tabs) {
       for (const f of part.fields(r.params, tab, {})) {
         if (!f.key) continue;
-        assert.notEqual(getPath(r.params, f.key), undefined, `${id} ${f.key}`);
-        if (f.type === 'choice' && !['density', 'thickness'].includes(f.key)) assert.ok(f.options.some(([v]) => v === getPath(r.params, f.key)), `${id} ${f.key} offers its own value`);
+        // Some work out what they show instead of reading one input.
+        const shown = 'value' in f ? f.value : getPath(r.params, f.key);
+        assert.notEqual(shown, undefined, `${id} ${f.key}`);
+        if (f.type === 'choice' && !['density', 'thickness'].includes(f.key)) assert.ok(f.options.some(([v]) => v === shown), `${id} ${f.key} offers its own value`);
       }
     }
     for (const d of part.dims(r.model)) assert.ok([...d.a, ...d.b].every(Number.isFinite) && getPath(r.params, d.key) !== undefined, `${id} ${d.key}`);

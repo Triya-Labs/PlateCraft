@@ -36,10 +36,6 @@ const ELBOW_WITH_JOINTS = {
   joints: { seam: { type: 'pittsburgh', size: 24, size2: 8 }, end1: { type: 'flange', size: 25 }, end2: { type: 'flange', size: 25 } },
 };
 
-/** Short, so that the size of every side can be read. */
-const CHANNEL = presetParams('profile-channel');
-const SHORT_CHANNEL = { ...CHANNEL, profile: { ...CHANNEL.profile, length: 200 } };
-
 /** Three parts in one job, the first of them already open. */
 async function fillJob(page) {
   await tap(page, 'part.job');
@@ -55,6 +51,19 @@ async function fillJob(page) {
   await page.locator('#toast').evaluate((el) => { el.style.display = 'none'; });
 }
 
+/** One row in the duct thickness table. The figures are made up. */
+async function fillDucts(page) {
+  await tap(page, 'shop.add', 'ducts');
+  for (const [key, value] of [['size', '750'], ['pressure', '500'], ['thickness', '0.8']]) {
+    await page.fill(`[data-shop="ducts.0.${key}"]`, value);
+    // The screen draws again once the value is saved. Typing before that is lost.
+    const old = await page.$('.shoptables');
+    await page.press(`[data-shop="ducts.0.${key}"]`, 'Tab');
+    await page.waitForFunction((el) => !el.isConnected, old);
+  }
+  await page.locator('h2:has-text("Duct thickness")').evaluate((el) => { el.style.scrollMarginTop = '110px'; el.scrollIntoView(); document.activeElement?.blur(); });
+}
+
 /** id → the part to open, the screen, and what to do there. */
 const SHOTS = {
   part: { job: FIRST_PART, screen: 'part' },
@@ -68,14 +77,26 @@ const SHOTS = {
   branch: { job: presetParams('branch-45'), screen: 'part' },
   cone: { job: presetParams('cone-frustum'), screen: 'part' },
   tray: { job: presetParams('tray-lip'), screen: 'part' },
-  profile: { job: SHORT_CHANNEL, screen: 'part' },
+  profile: { job: presetParams('profile-lipped'), screen: 'part' },
+  ypiece: { job: presetParams('ypiece-2'), screen: 'part' },
+  tap: { job: presetParams('tap-shoe'), screen: 'part' },
+  taper: { job: presetParams('taper-bend-90'), screen: 'part' },
+  oval: { job: presetParams('oval-tee-flat'), screen: 'part' },
+  silo: { job: presetParams('stack-silo'), screen: 'part' },
+  cladding: { job: presetParams('cladding-elbow'), screen: 'part' },
+  plate: { job: presetParams('plate-ring'), screen: 'part' },
   mark: { job: FIRST_PART, screen: 'mark', act: async (p) => { for (let i = 0; i < 5; i++) await tap(p, 'mark.step', '1'); } },
   cut: { job: FIRST_PART, screen: 'output' },
   print: { job: FIRST_PART, screen: 'output', act: (p) => bring(p, '[data-sec="print"]') },
   bom: { job: { ...FIRST_PART, pieces: 4 }, screen: 'output', act: async (p) => { await p.waitForSelector('.out-nest'); await bring(p, '.out-group .out-grid'); } },
+  measure: { job: FIRST_PART, screen: 'output', act: (p) => bring(p, '[data-sec="measure"]') },
   joints: { job: ELBOW_WITH_JOINTS, screen: 'part', act: (p) => tap(p, 'part.tab', 'joints') },
   job: { job: FIRST_PART, screen: 'part', act: fillJob },
   shop: { screen: 'shop' },
+  ducts: { screen: 'shop', act: fillDucts },
+  hood: { job: presetParams('hood-wall'), screen: 'part' },
+  flashing: { job: presetParams('pipe-flashing'), screen: 'part' },
+  checks: { screen: 'settings', act: (p) => bring(p, 'h2:has-text("Design checks")') },
   settings: { screen: 'settings' },
 };
 const SIZES = {

@@ -10,6 +10,7 @@
 import { PDF, MAX_PAGE_MM, fitText, wrapText, textWidth } from '../export/pdf.js';
 import { flattenRing, ringBounds } from './flat.js';
 import { roomiest } from './cut.js';
+import { tr } from './tr.js';
 
 /** Portrait sizes in mm. A roll has a width only. */
 export const PAPERS = [
@@ -139,7 +140,7 @@ export function templatePDF(parts, opts = {}, about = {}) {
   if (!parts.length) throw new Error('There is no pattern to print. Check the sizes.');
   const bad = parts.find((p) => p.problem);
   if (bad) throw new Error(`${bad.tag}: ${bad.problem}`);
-  const pdf = new PDF(about.title || 'Full-size template');
+  const pdf = new PDF(about.title || tr('Full-size template'));
   const plans = parts.map((part) => bestPlan(part, o));
   const sheets = plans.reduce((s, p) => s + p.sheets, 0);
   if (sheets > 400) throw new Error(`This needs ${sheets} sheets. Choose a larger paper size.`);
@@ -151,8 +152,8 @@ export function templatePDF(parts, opts = {}, about = {}) {
   return { pdf, plans, sheets };
 }
 
-const partLine = (p) => `${p.name}   Quantity ${p.qty}${p.hand === 'pair' ? ' (half to the other hand: turn the template over)' : ''}`
-  + `   ${p.thickness ? `Thickness ${p.thickness} mm   ` : ''}${p.face === 'inside' ? 'Inside' : 'Outside'} face up`;
+const partLine = (p) => tr(`${p.name}   Quantity ${p.qty}${p.hand === 'pair' ? ' (half to the other hand: turn the template over)' : ''}`
+  + `   ${p.thickness ? `Thickness ${p.thickness} mm   ` : ''}${p.face === 'inside' ? 'Inside' : 'Outside'} face up`);
 
 function sheet(pdf, part, plan, t, o, about) {
   const { w, h } = plan.page;
@@ -170,7 +171,7 @@ function sheet(pdf, part, plan, t, o, about) {
         pg.line(X(f.a), X(f.b), { width: 0.25, dash: [5, 2] });
         if (f.dir === 'down') {
           const m = X([(f.a[0] + f.b[0]) / 2, (f.a[1] + f.b[1]) / 2]);
-          pg.text(m[0] + 1, m[1] + 1, 'fold down', 2.8);
+          pg.text(m[0] + 1, m[1] + 1, tr('fold down'), 2.8);
         }
       }
     }
@@ -180,10 +181,10 @@ function sheet(pdf, part, plan, t, o, about) {
         const p = X(q.p);
         pg.line([p[0] - 1.2, p[1]], [p[0] + 1.2, p[1]], { width: 0.2 });
         pg.line([p[0], p[1] - 1.2], [p[0], p[1] + 1.2], { width: 0.2 });
-        pg.text(p[0] + 1.2, p[1] + 1.2, q.label, 3.2);
+        pg.text(p[0] + 1.2, p[1] + 1.2, tr(q.label), 3.2);
       }
     }
-    for (const q of part.notes || []) { const p = X(q.p); pg.text(p[0] + 1.2, p[1] - 4, q.text, 3.2); }
+    for (const q of part.notes || []) { const p = X(q.p); pg.text(p[0] + 1.2, p[1] - 4, tr(q.text), 3.2); }
     const spot = roomiest(part), c = X(spot.p);
     const size = Math.min(14, spot.room * 0.4, spot.width / (part.tag.length + 1));
     if (size > 2) pg.text(c[0], c[1] - size / 3, part.tag, size, { bold: true, align: 'middle', color: '#808080' });
@@ -193,7 +194,7 @@ function sheet(pdf, part, plan, t, o, about) {
   const top = h - o.margin;
   const cw = Math.min(6, 60 / plan.nx, 60 / plan.nx), ch = Math.min(5, 14 / plan.ny);
   const mapW = plan.nx * cw, mapX = w - o.margin - mapW;
-  const name = plan.sheets > 1 ? `Sheet ${sheetName(t)}` : 'One sheet';
+  const name = tr(plan.sheets > 1 ? `Sheet ${sheetName(t)}` : 'One sheet');
   const nameW = textWidth(name, 5, true);
   const textW = mapX - 4 - nameW - 4 - o.margin;
   pg.text(mapX - 4, top - 5, name, 5, { bold: true, align: 'end' });
@@ -209,11 +210,11 @@ function sheet(pdf, part, plan, t, o, about) {
   checkLine(pg, [cx, y], [cx2, y]);
   const corrected = o.scaleX !== 1 || o.scaleY !== 1;
   const say = `This line must measure ${CHECK} mm. If not, do not use the template.${corrected ? ` Printer correction in use: ${o.scaleX.toFixed(4)} across, ${o.scaleY.toFixed(4)} up.` : ' Print at 100%, not "fit to page".'}`;
-  wrapText(say, 2.8, Math.max(40, w - o.margin - cx2 - 3)).slice(0, 3).forEach((s, i) => pg.text(cx2 + 3, y + 1.2 - i * 3.4, s, 2.8));
+  wrapText(tr(say), 2.8, Math.max(40, w - o.margin - cx2 - 3)).slice(0, 3).forEach((s, i) => pg.text(cx2 + 3, y + 1.2 - i * 3.4, s, 2.8));
   const vx = o.margin + 3;
   checkLine(pg, [vx, bottom + 2], [vx, bottom + 2 + CHECK * o.scaleY]);
   pg.text(vx + 3.6, bottom + 4 + CHECK * o.scaleY, `${CHECK} mm`, 2.8, { rot: 90 });
-  if (about.footer) pg.text(vx + 3.6, bottom + 20 + CHECK * o.scaleY, fitText(about.footer, 2, winH - CHECK * o.scaleY - 22), 2, { rot: 90, color: '#606060' });
+  if (about.footer) pg.text(vx + 3.6, bottom + 20 + CHECK * o.scaleY, fitText(tr(about.footer), 2, winH - CHECK * o.scaleY - 22), 2, { rot: 90, color: '#606060' });
 }
 
 /** The line both neighbours print, with a cross every 50 mm to line up on. */
@@ -251,12 +252,12 @@ function overview(pdf, part, plan, o, about) {
     'Check the overall size below before you mark the metal.',
   ];
   steps.forEach((s, i) => {
-    wrapText(s, 3.4, ww - 6).forEach((line, k) => { if (!k) pg.text(m, y, `${i + 1}.`, 3.4); pg.text(m + 6, y, line, 3.4); y -= 4.6; });
+    wrapText(tr(s), 3.4, ww - 6).forEach((line, k) => { if (!k) pg.text(m, y, `${i + 1}.`, 3.4); pg.text(m + 6, y, line, 3.4); y -= 4.6; });
   });
-  for (const s of part.advice || []) for (const l of wrapText(s, 3.4, ww)) { pg.text(m, y, l, 3.4); y -= 4.6; }
+  for (const s of part.advice || []) for (const l of wrapText(tr(s), 3.4, ww)) { pg.text(m, y, l, 3.4); y -= 4.6; }
   const b = ringBounds(part.outline);
   y -= 1;
-  pg.text(m, y, `Overall size: ${b.w.toFixed(1)} mm across, ${b.h.toFixed(1)} mm up`, 4, { bold: true });
+  pg.text(m, y, tr(`Overall size: ${b.w.toFixed(1)} mm across, ${b.h.toFixed(1)} mm up`), 4, { bold: true });
   y -= 5;
   const first = plan.tiles[0], last = plan.tiles.at(-1);
   const box = { x: first.x, y: last.y, w: last.x + last.w - first.x, h: first.y + first.h - last.y };
@@ -273,5 +274,5 @@ function overview(pdf, part, plan, o, about) {
     const a = X([edgeX[t.c], edgeY[t.r + 1]]), c = X([edgeX[t.c + 1], edgeY[t.r]]);
     pg.text((a[0] + c[0]) / 2, (a[1] + c[1]) / 2 - 1.5, sheetName(t), Math.min(6, (c[0] - a[0]) / 3), { align: 'middle', color: '#606060' });
   }
-  if (about.footer) pg.text(m, m - 3 > 2 ? m - 3 : m, fitText(about.footer, 2, ww), 2, { color: '#606060' });
+  if (about.footer) pg.text(m, m - 3 > 2 ? m - 3 : m, fitText(tr(about.footer), 2, ww), 2, { color: '#606060' });
 }

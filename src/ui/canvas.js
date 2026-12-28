@@ -1,6 +1,6 @@
 /**
  * Canvas drawing for the screen: the 3D part, the flat pattern and the marking
- * step. Plain 2D canvas with faces painted back to front, which needs no WebGL.
+ * step. Plain 2D canvas, which needs no WebGL.
  *
  * @module ui/canvas
  */
@@ -8,6 +8,7 @@
 import { dot, cross, sub, norm3 } from '../core/vec.js';
 import { ringToPoints } from '../core/flat.js';
 import { currentTheme } from './theme.js';
+import { fillFaces, seen } from './solid.js';
 import { t } from '../i18n/index.js';
 
 const COLOURS = {
@@ -60,6 +61,8 @@ function fit(pts, w, h, [top, right, bottom, left], v) {
 }
 
 const STILL = { zoom: 1, x: 0, y: 0 };
+/** Where the faces are filled before they go on the page. */
+let layer = null;
 const edgeKey = (a, b) => (a < b ? `${a}_${b}` : `${b}_${a}`);
 
 /** Which mesh edges to draw: rims, seams and the lines between stations. */
@@ -78,76 +81,6 @@ function edgeKinds(model, dev) {
     else if (!kinds.has(k)) kinds.set(k, 'wire');
   }
   return kinds;
-}
-
-const EXACT = 400; // faces; parts with more are curved, and their small faces sort well by depth
-const trees = new WeakMap();
-
-/** Faces with their corner points and the kind of each edge: `kinds[i]` runs from corner i to the next. */
-function facesOf(model, kinds) {
-  return model.tris.filter((t) => !t.degenerate).map(({ v }) => {
-    const p = v.map((i) => model.verts[i]);
-    return { p, kinds: v.map((i, n) => kinds.get(edgeKey(i, v[(n + 1) % 3]))), normal: norm3(cross(sub(p[1], p[0]), sub(p[2], p[0]))) };
-  });
-}
-
-/** Cut a face by a plane into the part in front of it and the part behind. */
-function cutFace(f, side) {
-  const front = { p: [], kinds: [], normal: f.normal }, back = { p: [], kinds: [], normal: f.normal };
-  const n = f.p.length;
-  for (let i = 0; i < n; i++) {
-    const j = (i + 1) % n, a = side[i], b = side[j], kind = f.kinds[i];
-    const crosses = a * b < 0;
-    // The edge that leaves a half runs along the cut, so it is not drawn.
-    if (a >= 0) { front.p.push(f.p[i]); front.kinds.push(a > 0 || b >= 0 ? kind : 'none'); }
-    if (a <= 0) { back.p.push(f.p[i]); back.kinds.push(a < 0 || b <= 0 ? kind : 'none'); }
-    if (crosses) {
-      const m = f.p[i].map((x, k) => x + ((f.p[j][k] - x) * a) / (a - b));
-      front.p.push(m); front.kinds.push(b > 0 ? kind : 'none');
-      back.p.push(m); back.kinds.push(b < 0 ? kind : 'none');
-    }
-  }
-  return [front, back];
-}
-
-/** Sort faces into a tree, each node a plane with the faces in front of it and behind it. */
-function buildTree(faces, eps) {
-  if (!faces.length) return null;
-  const { normal, p: [origin] } = faces[Math.floor(faces.length / 2)];
-  const on = [], front = [], back = [];
-  for (const f of faces) {
-    const side = f.p.map((q) => { const d = dot(normal, sub(q, origin)); return Math.abs(d) < eps ? 0 : d; });
-    const ahead = side.some((d) => d > 0), behind = side.some((d) => d < 0);
-    if (ahead && behind) { const [x, y] = cutFace(f, side); front.push(x); back.push(y); }
-    else (ahead ? front : behind ? back : on).push(f);
-  }
-  return { normal, on, front: buildTree(front, eps), back: buildTree(back, eps) };
-}
-
-/**
- * Faces in painting order, farthest first. Flat-sided parts have a few long
- * faces that no single depth can place, so those are ordered exactly.
- * @param {number[]} toEye unit direction from the part to the viewer
- */
-export function paintOrder(model, kinds, toEye) {
-  if (model.tris.length > EXACT) {
-    const depth = (f) => f.p.reduce((s, q) => s + dot(q, toEye), 0);
-    return facesOf(model, kinds).map((f) => ({ f, d: depth(f) })).sort((a, b) => a.d - b.d).map(({ f }) => f);
-  }
-  if (!trees.has(model)) {
-    const reach = model.verts.reduce((m, q) => Math.max(m, ...q.map(Math.abs)), 1);
-    trees.set(model, buildTree(facesOf(model, kinds), reach * 1e-7));
-  }
-  const out = [];
-  const walk = (node) => {
-    if (!node) return;
-    const near = dot(node.normal, toEye) > 0;
-    walk(near ? node.back : node.front);
-    out.push(...node.on);
-    walk(near ? node.front : node.back);
-  };
-  walk(trees.get(model));
-  return out;
 }
 
 /**
@@ -174,22 +107,49 @@ export function drawPart(canvas, { model: built, dev }, o = {}) {
   const fine = w < 220 ? 0.7 : 1;
   const style = { seam: [P.hot, 3], ring: [P.edge, 1.8], wire: [P.soft, 1] };
 
-  for (const f of paintOrder(model, kinds, toEye)) {
-    const lit = dot(f.normal, light), outside = dot(f.normal, toEye) > 0;
+  // Pixels twice as fine as the screen's on a coarse screen, so that slanting outlines stay smooth.
+  const ratio = Math.max(2, canvas.width / w);
+  const width = Math.round(w * ratio), height = Math.round(h * ratio);
+  const put = (q) => { const [x, y] = place(flat(q)); return [x * ratio, y * ratio, dot(q, toEye)]; };
+  const at = model.verts.map(put);
+  const faces = [];
+  for (const { v, degenerate } of model.tris) {
+    if (degenerate) continue;
+    const [p, q, r] = v.map((n) => model.verts[n]);
+    const normal = norm3(cross(sub(q, p), sub(r, p)));
+    const lit = dot(normal, light), outside = dot(normal, toEye) > 0;
     if (model.solid && !outside) continue; // a closed solid hides its far faces
     const k = 0.62 + 0.38 * Math.max(0, outside ? lit : -lit * 0.6);
-    const colour = `rgb(${(outside ? P.outside : P.inside).map((x) => Math.round(x * k))})`;
-    const s = f.p.map((q) => place(flat(q)));
-    trace(c, s);
-    c.fillStyle = colour;
-    c.fill();
-    c.strokeStyle = colour; // closes the hairline between neighbours
-    c.lineWidth = 0.8;
+    faces.push({ p: v.map((n) => at[n]), rgb: (outside ? P.outside : P.inside).map((x) => Math.round(x * k)) });
+  }
+  if (!layer) layer = document.createElement('canvas');
+  if (layer.width !== width || layer.height !== height) { layer.width = width; layer.height = height; }
+  const ink = layer.getContext('2d');
+  const image = ink.createImageData(width, height);
+  const near = fillFaces(faces, image);
+  ink.putImageData(image, 0, 0);
+  c.drawImage(layer, 0, 0, w, h);
+
+  let reach = 0;
+  for (const q of model.verts) for (const x of q) reach = Math.max(reach, Math.abs(x));
+  const drawn = new Set();
+  const lines = { wire: [], ring: [], seam: [] };
+  for (const { v, degenerate } of model.tris) {
+    if (degenerate) continue;
+    for (const [m, n] of [[v[0], v[1]], [v[1], v[2]], [v[2], v[0]]]) {
+      const key = edgeKey(m, n), kind = kinds.get(key);
+      if (!lines[kind] || drawn.has(key)) continue;
+      drawn.add(key);
+      lines[kind].push(...seen(at[m], at[n], near, width, height, reach * 0.004));
+    }
+  }
+  for (const [kind, list] of Object.entries(lines)) {
+    const [colour, thick] = style[kind];
+    c.strokeStyle = colour;
+    c.lineWidth = thick * fine;
+    c.beginPath();
+    for (const [a, b] of list) { c.moveTo(a[0] / ratio, a[1] / ratio); c.lineTo(b[0] / ratio, b[1] / ratio); }
     c.stroke();
-    f.kinds.forEach((kind, i) => {
-      const st = style[kind];
-      if (st) stroke(c, s[i], s[(i + 1) % s.length], st[0], st[1] * fine);
-    });
   }
 
   const labels = {};

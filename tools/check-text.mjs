@@ -18,6 +18,12 @@ import { reportOf, formatReport } from '../src/core/report.js';
 import { setPath } from '../src/parts/fields.js';
 import { LENGTH_UNITS, WEIGHT_UNITS } from '../src/core/units.js';
 import { defaultShop, GAUGE_SYSTEMS } from '../src/core/shop.js';
+import { plateBOM, bomPDF, defaultRates, costOf, sheetLine } from '../src/output/bom.js';
+import { nest } from '../src/output/nest.js';
+import { labelsPDF } from '../src/output/labels.js';
+import { markoutPDF, planFor } from '../src/output/markout.js';
+import { measureParts, measurePDF } from '../src/output/measure.js';
+import { templatePDF } from '../src/output/print.js';
 import { LIMITS, limitWarnings } from '../src/core/limits.js';
 import { t, missing, leftover, setLanguage } from '../src/i18n/index.js';
 
@@ -56,10 +62,29 @@ function part(params) {
   sections.forEach((s) => { add(s.title, s.hint, s.columns.map((c) => c.label)); s.rows.slice(0, 40).flat().forEach((v) => { if (/[a-z]{4}/i.test(v)) add(v); }); });
 }
 
+/** Every printed sheet of a part. Making a sheet looks up all its text. */
+function sheets(params) {
+  const r = evaluatePart(params);
+  if (!r.ok) return;
+  const flats = r.flats.map((f, i) => ({ ...f, tag: `7-${i}`, extra: 0 }));
+  const about = { title: '7', units: UNITS, unit: 'mm' };
+  const bom = plateBOM(flats);
+  const cutBig = Object.fromEntries(bom.groups.map((g) => [g.key, nest(g.parts, { length: 2500, width: 1250 })]));
+  const rates = { ...defaultRates(), hours: 1, labour: 1 };
+  bomPDF(bom, cutBig, costOf(bom, cutBig, rates), about);
+  markoutPDF(flats.map((flat, i) => ({ flat, plan: planFor(r, r.flats[i]), joints: r.params.joints })), about);
+  for (const each of [true, false]) labelsPDF(flats.map((flat) => ({ flat, url: '7' })), { each }, about);
+  if (bom.groups.length) measurePDF(measureParts([{ mark: '7', name: r.def.name(r.params), qty: 1, result: r }]), about);
+  for (const paper of ['a4', 'a0']) try { templatePDF(flats, { paper, scaleX: 1.01 }, about); } catch { /* too many sheets */ }
+}
+
 for (const { id } of [...ALL_PRESETS, ...SHAPE_PRESETS]) {
   const params = presetParams(id);
   const { def } = evaluatePart(params);
   part(params);
+  sheets(params);
+  const edges = def.edges?.(params) || [];
+  if (edges.length) sheets({ ...params, joints: Object.fromEntries(edges.map((e) => [e.id, { type: 'lap', size: 20 }])) });
   // Each choice, one at a time.
   for (const [tab] of def.tabs) {
     for (const f of def.fields(params, tab, { perCorner: {} })) {
@@ -67,6 +92,22 @@ for (const { id } of [...ALL_PRESETS, ...SHAPE_PRESETS]) {
         const p = structuredClone(params);
         try { if (f.apply) f.apply(p, v); else setPath(p, f.key, v); part(p); } catch { /* not a combination the app can reach */ }
       }
+    }
+  }
+}
+
+// Lines that only a job of several parts has, one of them a tank roof.
+const roof = { ...evaluatePart(presetParams(SHAPE_PRESETS.find((p) => p.id.startsWith('cone')).id)).params };
+measurePDF(measureParts([1, 2].map((thickness) => {
+  const result = evaluatePart({ ...roof, thickness, cone: { ...roof.cone, d1: 2000, d2: 200, by: 'height', height: 250 } });
+  return { mark: String(thickness), name: '', qty: 1, result };
+})), { title: '7', units: UNITS });
+
+// Metal that comes partly, or only, from offcuts, with or without a part too big for any sheet.
+for (const count of [0, 1, 2]) {
+  for (const own of [[], ['R1'], ['R1', 'R2']]) {
+    for (const big of [[], [{ part: { tag: 'A' } }]]) {
+      add(sheetLine({ options: { length: 2500, width: 1250 }, sheets: own.map((offcut) => ({ offcut })), count, use: 0.5, tooBig: big }, 'mm'));
     }
   }
 }

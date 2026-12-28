@@ -5,13 +5,14 @@
  * @module ui/partFields
  */
 
-import { size, choice, list, heading, setPath, getPath } from '../parts/fields.js';
+import { size, choice, list, heading, actions, setPath, getPath } from '../parts/fields.js';
 import { JOINT_TYPES } from '../core/joints.js';
 import { STIFFEN, STIFFEN_TYPES } from '../core/stiffen.js';
-import { gaugeList } from '../core/shop.js';
+import { gaugeList, ductThickness } from '../core/shop.js';
 import { isImperial } from '../core/units.js';
-import { saved, showField, geometry } from './store.js';
+import { saved, showField, geometry, len } from './store.js';
 import { shopTables, metalOf } from './shop.js';
+import { kindOf } from '../parts/index.js';
 
 export const SHEET_FIELDS = [
   size('sheet.0', 'Sheet length', { min: 100, onSheet: true }),
@@ -54,10 +55,44 @@ function metal(params, fields) {
       apply(p, t) { if (t !== '') p.thickness = t; },
     })] : []),
     ...(stock && !isImperial(saved.length) ? [stock] : []),
+    ...fromDuctTable(params),
     size('density', 'Density', { min: 0, max: 30000, unit: 'kg/m³', also: (p) => { p.material = ''; } }),
     size('allowance', 'Extra weight for waste', { min: 0, max: 100, unit: '%' }),
     heading('Sheet you have'),
     { type: 'sheet', options: shopTables().sheets.map((s) => [s.length, s.width]) },
+  ];
+}
+
+/** The duct a part belongs to, by its longest side or diameter, or null when it is not one. */
+export function ductOf(params) {
+  const own = params[params.mode] || {};
+  let round = false, sizes;
+  if (params.mode === 'transition') {
+    const ends = [params.base, params.top];
+    round = ends.every((e) => e.kind === 'circle');
+    // With one round end the flat sides decide.
+    sizes = ends.filter((e) => round || e.kind !== 'circle').flatMap((e) => (e.kind === 'circle' ? [e.d] : [e.x, e.y]));
+  } else if (params.mode === 'miter') {
+    round = own.section === 'circle';
+    sizes = round ? [own.d] : [own.w, own.h];
+  } else if (kindOf(params).family === 'duct') sizes = ['w', 'h', 'w1', 'h1', 'w2', 'h2'].map((k) => own[k]);
+  const biggest = Math.max(0, ...(sizes || []).map(Number).filter((n) => n > 0));
+  return biggest ? { shape: round ? 'round' : 'rect', size: biggest } : null;
+}
+
+/** What the shop's own duct table says, for the user to take or leave. */
+function fromDuctTable(params) {
+  const ducts = shopTables().ducts.filter((r) => r.thickness > 0), duct = ducts.length ? ductOf(params) : null;
+  if (!duct) return [];
+  const row = ductThickness(ducts, { ...duct, pressure: saved.ductPressure, material: params.material });
+  const thick = { unit: 'thick' }, press = { unit: 'pressure' };
+  return [
+    heading('From your duct table'),
+    size('ductPressure', 'Duct pressure, − for suction', { unit: 'pressure', min: -1e6, max: 1e6, onSheet: true }),
+    ...(row ? [
+      { type: 'note', text: `Your row for ducts up to ${len(row.size, 1)}${saved.length === 'mm' ? ' mm' : ''} and ${showField(press, row.pressure)}.` },
+      actions([[`Use ${showField(thick, row.thickness)}`, (p) => { p.thickness = row.thickness; }]]),
+    ] : [{ type: 'note', text: 'No row covers this size and pressure.' }]),
   ];
 }
 
